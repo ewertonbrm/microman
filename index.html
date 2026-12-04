@@ -13,15 +13,18 @@ canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 #act{display:flex;gap:12px}#act button{width:76px;height:76px;border-radius:50%}
 #dir button{font-size:20px;padding:0}.on{background:#06c}
 @media(orientation:landscape){#pad{position:fixed;bottom:0;left:0;right:0;pointer-events:none;opacity:.55}#pad button{pointer-events:auto}}
-#cheats,#load{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center}
+#saves,#cheats,#load{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center}
 #load{display:flex}
+#slots{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;text-align:left}button:disabled{opacity:.35}#toast{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:#06c;padding:10px 16px;border-radius:8px;display:none;z-index:9}
 </style></head><body>
-<div id="bar"><button data-c="32505">Novo jogo</button><button data-c="806">Pausa</button><button data-c="910">Som</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button></div>
+<div id="bar"><button data-c="32505">Novo jogo</button><button data-c="806">Pausa</button><button data-c="910">Som</button><button id="bs">Salvar / Carregar</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button></div>
 <div id="scr"><canvas id="cv" width="512" height="320"></canvas></div>
 <div id="pad"><div id="dir"><span></span><button data-k="38">▲</button><span></span><button data-k="37">◀</button><span></span><button data-k="39">▶</button><span></span><button data-k="40">▼</button><span></span></div>
 <div id="act"><button data-k="17">Tiro</button><button data-k="32">Pulo</button></div></div>
 <div id="cheats"><b>Cheats do próprio jogo</b><small>Inicie uma partida antes de ativar.</small>
 <button data-c="833">Tiro forte</button><button data-c="837">Super pulo</button><button data-c="834">Tiro triplo</button><button data-c="835">Mísseis teleguiados</button><button data-c="836">Escudo</button><button data-c="846">Energia</button><button id="close">Fechar</button></div>
+<div id="saves"><b>Salvar / Carregar</b><small>Salva o jogo no ponto exato em que está.</small><div id="slots"></div><p id="note"></p><button id="sclose">Voltar ao jogo</button></div>
+<div id="toast"></div>
 <div id="load"><h2>MicroMan Web</h2><p>Escolha o ZIP do seu <b>Adventure 1</b> (versão 2.0).<br>Ele fica somente neste aparelho.</p><input type="file" id="zip" accept=".zip"><p id="st"></p></div>
 <script id="engine" type="text/js-worker">
 // Interpretador x86 de 32 bits (subconjunto usado por programas MSVC)
@@ -378,7 +381,14 @@ def('SetDIBitsToDevice',12,function(dc,xd,yd,w,h,xs,ys,start,lines,bits,bi,usage
 }
 
 let w,last=0,idleSince=0;
-const t0=performance.now();
+let t0=performance.now();
+const CPUK=['eip','cf','zf','sf','of','pf','df','id','fs','top','fsw','fcw'];
+const WINK=['apis','apiIdx','heap','free','sizes','mods','q','classes','wins','handles','nh','main','tls','pal','ini','log','dll','cmd','env','fb'];
+function snapshot(){const c=w.c,s={v:1,time:performance.now()-t0,cpu:{},win:{},r:c.r.slice(),st:c.st.slice(),pages:[]};
+ for(const k of CPUK)s.cpu[k]=c[k];for(const k of WINK)s.win[k]=w[k];
+ const u=new Uint32Array(c.buf),P=16384;for(let p=0;p<u.length;p+=P){let i=p;while(i<p+P&&!u[i])i++;if(i<p+P)s.pages.push([p*4,c.m.slice(p*4,(p+P)*4)])}return s}
+function restore(s){const c=w.c;c.m.fill(0);for(const [a,d] of s.pages)c.m.set(d,a);c.r.set(s.r);c.st.set(s.st);Object.assign(c,s.cpu);Object.assign(w,s.win);
+ w.keys.fill(0);w.q=w.q.filter(m=>m[1]!=0x100&&m[1]!=0x101);w.depth=0;w.quit=false;w.idle=false;w.dirty=true;last=0;t0=performance.now()-s.time}
 function frame(){if(w.dirty&&performance.now()-last>=16){last=performance.now();w.dirty=false;const f=w.fb.slice();postMessage({t:'frame',f},[f.buffer])}}
 function loop(){try{w.polls=0;w.run(300000);frame()}catch(e){postMessage({t:'error',m:e.message+' @'+(w.c.eip>>>0).toString(16)});return}
  if(w.quit){postMessage({t:'error',m:'O jogo foi encerrado. Recarregue a página.'});return}setTimeout(loop,w.idle?4:0)}
@@ -386,7 +396,8 @@ onmessage=e=>{const d=e.data;
  if(d.t=='start'){w=new Win(d.files,{now:()=>{if(w&&w.depth)frame();return (performance.now()-t0)|0},alert:m=>postMessage({t:'msg',m}),
    sound:p=>{if(String.fromCharCode(...w.c.m.subarray(p,p+4))!='RIFF')return;const n=w.c.r32(p+4)+8;const s=w.c.m.slice(p,p+n);postMessage({t:'sound',s:s.buffer},[s.buffer])}});
    try{w.start();loop()}catch(err){postMessage({t:'error',m:err.message})}}
- else if(!w)return;else if(d.t=='key')w.key(d.k,d.down);else if(d.t=='cmd')w.post(0x111,d.id,0)};
+ else if(!w)return;else if(d.t=='save'){try{postMessage({t:'saved',slot:d.slot,extra:d.extra,state:snapshot()})}catch(err){postMessage({t:'note',m:'Falha ao salvar: '+err.message})}}
+ else if(d.t=='load'){restore(d.state);frame()}else if(d.t=='key')w.key(d.k,d.down);else if(d.t=='cmd')w.post(0x111,d.id,0)};
 
 </script>
 <script>
@@ -401,8 +412,20 @@ function db(mode,fn){return new Promise((ok,no)=>{try{const r=indexedDB.open('mi
 function start(files){$('#load').style.display='none';const url=URL.createObjectURL(new Blob([$('#engine').textContent],{type:'text/javascript'}));wk=new Worker(url);
  wk.onmessage=e=>{const d=e.data;if(d.t=='frame'){const img=new ImageData(new Uint8ClampedArray(d.f.buffer),640,480);ctx.putImageData(img,-15,-15)}
   else if(d.t=='sound'){if(ac)ac.decodeAudioData(d.s).then(b=>{const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}).catch(()=>{})}
+  else if(d.t=='saved')store(d);else if(d.t=='note')toast(d.m);
   else{$('#load').style.display='flex';$('#st').textContent=(d.t=='error'?'Erro: ':'')+d.m;if(d.t=='msg')setTimeout(()=>$('#load').style.display='none',3000)}};
  wk.postMessage({t:'start',files})}
+let timer;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(timer);timer=setTimeout(()=>t.style.display='none',2000)}
+const cheatButtons=()=>[...document.querySelectorAll('#cheats [data-c]')];
+async function store(d){try{await db('readwrite',s=>s.put({when:Date.now(),cheats:d.extra,state:d.state},'slot'+d.slot));toast('Salvo no espaço '+d.slot)}catch(e){toast('Falha ao salvar: '+(e&&e.message))}}
+async function showSaves(){if(!wk)return;const box=$('#slots');const rows=[];
+ for(let n=1;n<=5;n++){let v;try{v=await db('readonly',s=>s.get('slot'+n))}catch(e){}
+  const label=document.createElement('span');label.textContent=n+': '+(v?new Date(v.when).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'vazio');
+  const sv=document.createElement('button');sv.textContent='Salvar';sv.onclick=()=>{if(v&&!confirm('Substituir o espaço '+n+'?'))return;$('#saves').style.display='none';wk.postMessage({t:'save',slot:n,extra:cheatButtons().map(b=>b.classList.contains('on'))})};
+  const ld=document.createElement('button');ld.textContent='Carregar';ld.disabled=!v;ld.onclick=()=>{wk.postMessage({t:'load',state:v.state});cheatButtons().forEach((b,i)=>b.classList.toggle('on',!!v.cheats[i]));$('#saves').style.display='none';toast('Carregado o espaço '+n)};
+  rows.push(label,sv,ld)}
+ box.replaceChildren(...rows);$('#saves').style.display='flex'}
+$('#bs').onclick=showSaves;$('#sclose').onclick=()=>$('#saves').style.display='none';
 const key=(k,down)=>wk&&wk.postMessage({t:'key',k,down});
 function unlock(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}
 addEventListener('pointerdown',unlock);
