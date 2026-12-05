@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MicroMan Web</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000">
+<title>MicroMan Web</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 html,body{margin:0;height:100%;background:#000;color:#eee;font:14px sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 body{display:flex;flex-direction:column}
@@ -13,11 +13,11 @@ canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 #act{display:flex;gap:12px}#act button{width:76px;height:76px;border-radius:50%}
 #dir button{font-size:20px;padding:0}.on{background:#06c}
 @media(orientation:landscape){#pad{position:fixed;bottom:0;left:0;right:0;pointer-events:none;opacity:.55}#pad button{pointer-events:auto}}
-#saves,#cheats,#load{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center}
+#diag,#saves,#cheats,#load{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center}
 #load{display:flex}
 #slots{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;text-align:left}button:disabled{opacity:.35}#toast{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:#06c;padding:10px 16px;border-radius:8px;display:none;z-index:9}
 </style></head><body>
-<div id="bar"><button data-c="32505">Novo jogo</button><button data-c="806">Pausa</button><button data-c="910">Som</button><button id="bs">Salvar / Carregar</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button></div>
+<div id="bar"><button data-c="32505">Novo jogo</button><button data-c="806">Pausa</button><button data-c="910">Som</button><button id="bs">Salvar / Carregar</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button><button id="inst">Instalar app</button></div>
 <div id="scr"><canvas id="cv" width="512" height="320"></canvas></div>
 <div id="pad"><div id="dir"><span></span><button data-k="38">▲</button><span></span><button data-k="37">◀</button><span></span><button data-k="39">▶</button><span></span><button data-k="40">▼</button><span></span></div>
 <div id="act"><button data-k="17">Tiro</button><button data-k="32">Pulo</button></div></div>
@@ -25,6 +25,7 @@ canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 <button data-c="833">Tiro forte</button><button data-c="837">Super pulo</button><button data-c="834">Tiro triplo</button><button data-c="835">Mísseis teleguiados</button><button data-c="836">Escudo</button><button data-c="846">Energia</button><button id="close">Fechar</button></div>
 <div id="saves"><b>Salvar / Carregar</b><small>Salva o jogo no ponto exato em que está.</small><div id="slots"></div><p id="note"></p><button id="sclose">Voltar ao jogo</button></div>
 <div id="toast"></div>
+<div id="diag"><b>Instalação</b><p id="dtext" style="white-space:pre-line;text-align:left"></p><button onclick="document.getElementById('diag').style.display='none'">Voltar</button></div>
 <div id="load"><h2>MicroMan Web</h2><p>Escolha o ZIP do seu <b>Adventure 1</b> (versão 2.0).<br>Ele fica somente neste aparelho.</p><input type="file" id="zip" accept=".zip"><p id="st"></p></div>
 <script id="engine" type="text/js-worker">
 // Interpretador x86 de 32 bits (subconjunto usado por programas MSVC)
@@ -439,5 +440,16 @@ const map={ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40,Space:32,ControlLe
 for(const t of ['keydown','keyup'])addEventListener(t,e=>{if(map[e.code]&&!e.repeat){e.preventDefault();unlock();key(map[e.code],t=='keydown')}});
 $('#zip').onchange=async e=>{try{$('#st').textContent='Carregando...';const f=await unzip(await e.target.files[0].arrayBuffer());try{await db('readwrite',s=>s.put(f,'game'))}catch(x){}start(f)}catch(x){$('#st').textContent='Erro: '+x.message}};
 db('readonly',s=>s.get('game')).then(f=>{if(f&&!wk)start(f)}).catch(()=>{});
-if('serviceWorker'in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
+let ask=null,swError='';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+addEventListener('appinstalled',()=>{ask=null;$('#inst').style.display='none';toast('App instalado')});
+if(matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches&&!document.fullscreenElement)$('#inst').style.display='none';
+if('serviceWorker'in navigator&&location.protocol!='file:')navigator.serviceWorker.register('sw.js').catch(e=>swError=e.message);
+$('#inst').onclick=async()=>{if(ask){ask.prompt();ask=null;return}
+ const t=$('#dtext');$('#diag').style.display='flex';t.textContent='Verificando os arquivos...';const out=[];let bad=0;
+ for(const [f,type] of [['manifest.webmanifest','json'],['sw.js','javascript'],['icon-192.png','png'],['icon-512.png','png']]){let r,s;
+  try{r=await fetch(f,{cache:'no-store',credentials:'omit'});const ct=r.headers.get('content-type')||'';s=r.ok&&ct.includes(type)?'OK':'FALHOU ('+r.status+' '+ct+')'}catch(e){s='FALHOU (sem acesso)'}
+  if(s!='OK')bad++;out.push(f+': '+s)}
+ if(swError){bad++;out.push('Service worker: '+swError)}
+ t.textContent=out.join('\n')+'\n\n'+(bad?'Há arquivo faltando ou bloqueado no site. Publique os 5 arquivos juntos, na raiz do projeto, e mande um print desta tela se continuar.':'Os arquivos estão certos. Recarregue a página, espere alguns segundos e toque em "Instalar app" de novo, ou use o menu do Chrome. Se o app já estiver instalado, procure o ícone na lista de apps.')};
 </script></body></html>
