@@ -18,7 +18,7 @@ canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 #cheats{overflow-y:auto;justify-content:flex-start;padding-top:calc(16px + env(safe-area-inset-top))}#cheats button{min-width:200px}#back{background:#06c}
 #slots{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;text-align:left}button:disabled{opacity:.35}#toast{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:#06c;padding:10px 16px;border-radius:8px;display:none;z-index:9}
 </style></head><body>
-<div id="bar"><button data-role="new" data-c="32505">Novo jogo</button><button data-role="pause" data-c="806">Pausa</button><button data-role="sound" data-c="910">Som</button><button id="bs">Salvar / Carregar</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button><button id="inst">Instalar app</button></div>
+<div id="bar"><button data-role="new" data-c="32505">Novo jogo</button><button data-role="pause" data-c="806">Pausa</button><button data-role="sound" data-c="910">Som</button><button id="bs">Salvar / Carregar</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button><button id="inst">Instalar app</button><button id="tsnd">Testar áudio</button></div>
 <div id="scr"><canvas id="cv" width="512" height="320"></canvas></div>
 <div id="pad"><div id="dir"><span></span><button data-k="38">▲</button><span></span><button data-k="37">◀</button><span></span><button data-k="39">▶</button><span></span><button data-k="40">▼</button><span></span></div>
 <div id="act"><button data-k="17">Tiro</button><button data-k="32">Pulo</button></div></div>
@@ -437,7 +437,7 @@ function menuInfo(d){gameName=d.name;let HOLDids=new Set();const hl=d.hold?['shi
  HOLD=HOLDids}
 function start(files){gameName=(Object.keys(files).find(k=>/^micro\d*\.exe$/.test(k))||'micro1.exe').replace(/\.exe$/,'');$('#load').style.display='none';const url=URL.createObjectURL(new Blob([$('#engine').textContent],{type:'text/javascript'}));wk=new Worker(url);
  wk.onmessage=e=>{const d=e.data;if(d.t=='frame'){const img=new ImageData(new Uint8ClampedArray(d.f.buffer),640,480);ctx.putImageData(img,-15,-15)}
-  else if(d.t=='sound'){if(ac)ac.decodeAudioData(d.s).then(b=>{const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}).catch(()=>{})}
+  else if(d.t=='sound')playWav(d.s);
   else if(d.t=='menu')menuInfo(d);else if(d.t=='saved')store(d);else if(d.t=='note')toast(d.m);
   else{$('#load').style.display='flex';$('#st').textContent=(d.t=='error'?'Erro: ':'')+d.m;if(d.t=='msg')setTimeout(()=>$('#load').style.display='none',3000)}};
  wk.postMessage({t:'start',files})}
@@ -451,10 +451,21 @@ async function showSaves(){if(!wk)return;const box=$('#slots');const rows=[];
   const ld=document.createElement('button');ld.textContent='Carregar';ld.disabled=!v;ld.onclick=()=>{wk.postMessage({t:'load',state:v.state});cheatButtons().forEach((b,i)=>b.classList.toggle('on',!!v.cheats[i]));syncHold();$('#saves').style.display='none';toast('Carregado o espaço '+n)};
   rows.push(label,sv,ld)}
  box.replaceChildren(...rows);$('#saves').style.display='flex'}
+$('#tsnd').onclick=()=>{unlock();let m='';try{const o=ac.createOscillator(),g=ac.createGain();g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.35);m='Áudio: '+ac.state+' | sons do jogo tocados: '+plays+' | perdidos: '+drops+(lastErr?' | erro: '+lastErr:'')}catch(e){m='Sem áudio: '+e.message}toast(m)};
 $('#bs').onclick=showSaves;$('#sclose').onclick=()=>$('#saves').style.display='none';
 const key=(k,down)=>wk&&wk.postMessage({t:'key',k,down});
-function unlock(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}
-addEventListener('pointerdown',unlock);
+let plays=0,drops=0,lastErr='';
+function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()}catch(e){lastErr=e.message}}
+for(const t of ['pointerdown','pointerup','touchend','click','keydown'])addEventListener(t,unlock,{capture:true,passive:true});
+function pcm(buf){const v=new DataView(buf);if(buf.byteLength<44||v.getUint32(0)!=0x52494646||v.getUint32(8)!=0x57415645)return null;let p=12,fmt=null,data=null;
+ while(p+8<=buf.byteLength){const id=v.getUint32(p),sz=v.getUint32(p+4,true);if(id==0x666d7420)fmt={tag:v.getUint16(p+8,true),ch:v.getUint16(p+10,true),rate:v.getUint32(p+12,true),bits:v.getUint16(p+22,true)};
+  else if(id==0x64617461){data=[p+8,Math.min(sz,buf.byteLength-p-8)];break}p+=8+sz+(sz&1)}
+ if(!fmt||!data||fmt.tag!=1&&fmt.tag!=0xfffe||(fmt.bits!=8&&fmt.bits!=16)||fmt.ch<1||fmt.ch>2)return null;
+ const bps=fmt.bits/8,n=Math.floor(data[1]/(bps*fmt.ch));if(!n)return null;const ab=ac.createBuffer(fmt.ch,n,fmt.rate);
+ for(let c=0;c<fmt.ch;c++){const o=ab.getChannelData(c);for(let i=0;i<n;i++){const q=data[0]+(i*fmt.ch+c)*bps;o[i]=fmt.bits==8?(v.getUint8(q)-128)/128:v.getInt16(q,true)/32768}}return ab}
+function playBuf(b){const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();plays++}
+function playWav(raw){if(!ac){drops++;return}if(ac.state!='running')ac.resume();let b=null;try{b=pcm(raw)}catch(e){lastErr=e.message}
+ if(b){try{playBuf(b)}catch(e){lastErr=e.message;drops++}}else ac.decodeAudioData(raw).then(playBuf).catch(e=>{lastErr=e&&e.message;drops++})}
 for(const b of document.querySelectorAll('[data-k]')){const k=+b.dataset.k;const up=()=>{if(b.classList.contains('on')){b.classList.remove('on');key(k,false)}};
  b.onpointerdown=e=>{e.preventDefault();b.classList.add('on');key(k,true)};b.onpointerup=b.onpointercancel=b.onpointerleave=b.onlostpointercapture=up;b.oncontextmenu=e=>e.preventDefault()}
 let HOLD=new Set([836,837]);
