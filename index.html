@@ -18,7 +18,7 @@ canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 #cheats{overflow-y:auto;justify-content:flex-start;padding-top:calc(16px + env(safe-area-inset-top))}#cheats button{min-width:200px}#back{background:#06c}
 #slots{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;text-align:left}button:disabled{opacity:.35}#toast{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:#06c;padding:10px 16px;border-radius:8px;display:none;z-index:9}
 </style></head><body>
-<div id="bar"><button data-c="32505">Novo jogo</button><button data-c="806">Pausa</button><button data-c="910">Som</button><button id="bs">Salvar / Carregar</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button><button id="inst">Instalar app</button></div>
+<div id="bar"><button data-role="new" data-c="32505">Novo jogo</button><button data-role="pause" data-c="806">Pausa</button><button data-role="sound" data-c="910">Som</button><button id="bs">Salvar / Carregar</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button><button id="inst">Instalar app</button></div>
 <div id="scr"><canvas id="cv" width="512" height="320"></canvas></div>
 <div id="pad"><div id="dir"><span></span><button data-k="38">▲</button><span></span><button data-k="37">◀</button><span></span><button data-k="39">▶</button><span></span><button data-k="40">▼</button><span></span></div>
 <div id="act"><button data-k="17">Tiro</button><button data-k="32">Pulo</button></div></div>
@@ -253,7 +253,16 @@ class Win{
   const [n,fn]=f;const a=[];for(let k=0;k<Math.abs(n);k++)a.push(c.r32(sp+4+k*4));
   c.r[4]=sp+4+(n>0?n*4:0);c.eip=ret;
   const v=fn.call(this,...(n<0?[sp+4]:a));if(v!==undefined)c.r[0]=v|0}
- start(){const exe=this.file('micro1.exe')[1];const m=this.loadPE(exe);const c=this.c;c.r[4]=API-0x1000;
+ readMenu(mod){const c=this.c,items=[];if(!mod.rsrc)return items;const root=mod.base+mod.rsrc;
+  const ents=d=>{const n=c.r16(d+12)+c.r16(d+14),o=[];for(let i=0;i<n;i++)o.push([c.r32(d+16+i*8),c.r32(d+20+i*8)]);return o};
+  for(const [t,off] of ents(root)){if(t!=4)continue;for(const [,o2] of ents(root+(off&0x7fffffff)))for(const [,o3] of ents(root+(o2&0x7fffffff))){
+   let p=mod.base+c.r32(root+(o3&0x7fffffff))+4;
+   const walk=(path)=>{for(;;){const f=c.r16(p);p+=2;let id=0;if(!(f&0x10)){id=c.r16(p);p+=2}let s='';while(c.r16(p)){s+=String.fromCharCode(c.r16(p));p+=2}p+=2;
+     if(f&0x10)walk(path.concat(s.replace(/&/g,'')));else if(id)items.push({id,text:s.split('\t')[0].replace(/&/g,''),menu:path.join('/')});if(f&0x80)return}};
+   try{walk([])}catch(e){}return items}}
+  return items}
+ start(){const ks=Object.keys(this.files),key=ks.find(k=>/^micro\d*\.exe$/.test(k))||ks.find(k=>k.endsWith('.exe'));if(!key)throw new Error('Nenhum .exe no ZIP');
+  this.name=key.replace(/\.exe$/,'');const m=this.loadPE(this.files[key]);this.menu=this.readMenu(m);const c=this.c;c.r[4]=API-0x1000;
   c.fs=this.alloc(0x1000);c.w32(c.fs,-1);c.w32(c.fs+4,API-0x1000);c.w32(c.fs+8,API-0x100000);c.w32(c.fs+0x18,c.fs);
   c.push(RET);c.eip=m.entry}
  // executa ate o jogo ficar ocioso ou gastar o orcamento
@@ -269,11 +278,11 @@ const ret=v=>function(){return v};
 const stub=(list,v=0)=>{for(const [nm,n] of list)def(nm,n,ret(v))};
 // KERNEL32
 def('GetVersion',0,ret(0xC0000004|0));
-def('GetCommandLineA',0,function(){return this.cmd||(this.cmd=this.cstr('C:\\MICRO1\\micro1.exe'))});
+def('GetCommandLineA',0,function(){return this.cmd||(this.cmd=this.cstr('C:\\MICRO\\'+this.name+'.exe'))});
 def('GetStartupInfoA',1,function(p){this.c.m.fill(0,p,p+68);this.c.w32(p,68)});
-def('GetModuleHandleA',1,function(p){if(!p)return this.mods[0].base;const n=this.str(p).toLowerCase();return n.startsWith('micro1')?this.mods[0].base:0x7000000});
-def('GetModuleFileNameA',3,function(h,b,n){return this.put(b,'C:\\MICRO1\\micro1.exe',n)});
-def('GetCurrentDirectoryA',2,function(n,b){return this.put(b,'C:\\MICRO1',n)});
+def('GetModuleHandleA',1,function(p){if(!p)return this.mods[0].base;const n=this.str(p).toLowerCase();return n.startsWith(this.name)?this.mods[0].base:0x7000000});
+def('GetModuleFileNameA',3,function(h,b,n){return this.put(b,'C:\\MICRO\\'+this.name+'.exe',n)});
+def('GetCurrentDirectoryA',2,function(n,b){return this.put(b,'C:\\MICRO',n)});
 def('GetWindowsDirectoryA',2,function(b,n){return this.put(b,'C:\\WINDOWS',n)});
 def('GetEnvironmentStrings',0,function(){return this.env||(this.env=this.alloc(4))});
 def('GetEnvironmentStringsW',0,ret(0));
@@ -303,7 +312,7 @@ def('TerminateProcess',2,function(){this.quit=true;this.idle=true;this.c.eip=0xf
 def('GetTickCount',0,function(){return this.now()});def('timeGetTime',0,function(){this.polls=(this.polls||0)+1;if(this.polls>50&&!this.depth){this.idle=true;this.polls=0}return this.now()});
 def('Sleep',1,function(){if(!this.depth)this.idle=true});
 def('lstrcpyA',2,function(d,s){this.put(d,this.str(s));return d});
-def('LoadLibraryA',1,function(p){const [n,d]=this.file(this.str(p));this.log.push('LoadLibrary '+n);if(n=='micro1.dll'&&d)return (this.dll||(this.dll=this.loadPE(d,0x1000000))).base;return 0});
+def('LoadLibraryA',1,function(p){const [n,d]=this.file(this.str(p));this.log.push('LoadLibrary '+n);if(d&&n.endsWith('.dll')){this.dlls=this.dlls||{};if(!this.dlls[n]){const v=new DataView(d.buffer,d.byteOffset),pe=v.getUint32(0x3c,true),size=v.getUint32(pe+24+56,true),base=(this.heap+0xffff)&~0xffff;this.heap=base+size+0x10000;if(this.heap>0x3C00000)throw new Error('DLL grande demais');this.dlls[n]=this.loadPE(d,base)}return this.dlls[n].base}return 0});
 def('FreeLibrary',1,ret(1));def('GetProcAddress',2,ret(0));def('WinExec',2,ret(33));def('CreateProcessA',10,ret(0));
 def('FindResourceA',3,function(h,name,type){return this.findRes(h||this.mods[0].base,type,name)});
 def('LoadResource',2,function(h,r){return r});def('LockResource',1,function(r){const o=this.handles[r];return o?o.addr:0});
@@ -316,7 +325,7 @@ def('_llseek',3,function(h,o,w){return this.seek(h,o,w)});def('SetFilePointer',4
 def('GetFileSize',2,function(h){const f=this.handles[h];return f?this.files[f.file].length:-1});
 def('ReadFile',5,function(h,b,n,pn){const r=this.fread(h,b,n);if(pn)this.c.w32(pn,Math.max(r,0));return r<0?0:1});
 def('WriteFile',5,function(h,b,n,pn){const r=this.fwrite(h,b,n);if(pn)this.c.w32(pn,Math.max(r,0));return r<0?0:1});
-const ini=w=>{if(!w.ini){w.ini={};let s='';for(const line of new TextDecoder('latin1').decode(w.files['micro1.ini']||new Uint8Array()).split(/\r?\n/)){const m=line.match(/^\[(.*)\]/);if(m)s=m[1].toLowerCase();else if(line.includes('=')){const [k,v]=line.split('=');w.ini[s+'.'+k.toLowerCase()]=v}}}return w.ini};
+const ini=w=>{if(!w.ini){w.ini={};let s='';for(const line of new TextDecoder('latin1').decode(w.files[w.name+'.ini']||new Uint8Array()).split(/\r?\n/)){const m=line.match(/^\[(.*)\]/);if(m)s=m[1].toLowerCase();else if(line.includes('=')){const [k,v]=line.split('=');w.ini[s+'.'+k.toLowerCase()]=v}}}return w.ini};
 def('GetPrivateProfileIntA',4,function(s,k,d){const v=ini(this)[(this.str(s)+'.'+this.str(k)).toLowerCase()];return v===undefined?d:parseInt(v)});
 def('WritePrivateProfileStringA',4,function(s,k,v){ini(this)[(this.str(s)+'.'+this.str(k)).toLowerCase()]=this.str(v);return 1});
 // ADVAPI32
@@ -393,7 +402,7 @@ function restore(s){const c=w.c;c.m.fill(0);for(const [a,d] of s.pages)c.m.set(d
  w.keys.fill(0);w.q=w.q.filter(m=>m[1]!=0x100&&m[1]!=0x101);w.depth=0;w.quit=false;w.idle=false;w.dirty=true;last=0;t0=performance.now()-s.time}
 function frame(){if(w.dirty&&performance.now()-last>=16){last=performance.now();w.dirty=false;const f=w.fb.slice();postMessage({t:'frame',f},[f.buffer])}}
 let hold=new Set(),lastPost=0;
-function holdTick(){if(!hold.size)return;const c=w.c,tm=c.r32(0x42e0b0);
+function holdTick(){if(!hold.size||!['micro1','micro2'].includes(w.name))return;const c=w.c,tm=c.r32(0x42e0b0);
  if(tm>0&&tm<600)c.w32(0x42e0b0,931);
  if(hold.has(836)){const sh=c.r32(0x42f9e8);if(sh>0&&sh<600)c.w32(0x42f9e8,931)}
  const now=performance.now();if(now-lastPost<1000)return;
@@ -403,7 +412,7 @@ function loop(){try{w.polls=0;holdTick();w.run(300000);frame()}catch(e){postMess
 onmessage=e=>{const d=e.data;
  if(d.t=='start'){w=new Win(d.files,{now:()=>{if(w&&w.depth)frame();return (performance.now()-t0)|0},alert:m=>postMessage({t:'msg',m}),
    sound:p=>{if(String.fromCharCode(...w.c.m.subarray(p,p+4))!='RIFF')return;const n=w.c.r32(p+4)+8;const s=w.c.m.slice(p,p+n);postMessage({t:'sound',s:s.buffer},[s.buffer])}});
-   try{w.start();loop()}catch(err){postMessage({t:'error',m:err.message})}}
+   try{w.start();postMessage({t:'menu',name:w.name,items:w.menu,hold:['micro1','micro2'].includes(w.name)});loop()}catch(err){postMessage({t:'error',m:err.message})}}
  else if(!w)return;else if(d.t=='save'){try{postMessage({t:'saved',slot:d.slot,extra:d.extra,state:snapshot()})}catch(err){postMessage({t:'note',m:'Falha ao salvar: '+err.message})}}
  else if(d.t=='load'){restore(d.state);frame()}else if(d.t=='key')w.key(d.k,d.down);else if(d.t=='hold'){hold=new Set(d.ids);lastPost=performance.now()}else if(d.t=='cmd')w.post(0x111,d.id,0)};
 
@@ -415,19 +424,28 @@ async function unzip(buf){const d=new DataView(buf),u=new Uint8Array(buf);let e=
   const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl)).split('/').pop().toLowerCase();p+=46+nl+d.getUint16(p+30,true)+d.getUint16(p+32,true);if(!name)continue;
   const start=lo+30+d.getUint16(lo+26,true)+d.getUint16(lo+28,true);let data=u.slice(start,start+size);
   if(method==8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(method)throw new Error('Compactação não suportada');out[name]=data}
- if(!out['micro1.exe'])throw new Error('micro1.exe não está no ZIP');return out}
+ if(!Object.keys(out).some(k=>k.endsWith('.exe')))throw new Error('Nenhum .exe de MicroMan no ZIP');return out}
 function db(mode,fn){return new Promise((ok,no)=>{try{const r=indexedDB.open('microman',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onerror=()=>no(r.error);r.onsuccess=()=>{const q=fn(r.result.transaction('f',mode).objectStore('f'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}}catch(e){no(e)}})}
-function start(files){$('#load').style.display='none';const url=URL.createObjectURL(new Blob([$('#engine').textContent],{type:'text/javascript'}));wk=new Worker(url);
+let gameName='micro1';const sk=n=>(gameName=='micro1'?'':gameName+'-')+'slot'+n;
+const PT={'power shots':'Tiro forte','super jump':'Super pulo','fan shots':'Tiro triplo','guided missiles':'Mísseis teleguiados','shields':'Escudo','energy':'Energia'};
+function menuInfo(d){gameName=d.name;let HOLDids=new Set();const hl=d.hold?['shields','super jump']:[];
+ const by=re=>(d.items.find(i=>re.test(i.text))||{}).id;
+ for(const [sel,re] of [['[data-role=new]',/^new$/i],['[data-role=pause]',/^pause$/i],['[data-role=sound]',/^sounds?$/i]]){const id=by(re);if(id)document.querySelector(sel).dataset.c=id}
+ const ch=d.items.filter(i=>/cheat/i.test(i.menu));if(!ch.length)return;
+ for(const b of cheatButtons())b.remove();const anchor=$('#close').previousElementSibling;
+ for(const i of ch){const b=document.createElement('button');b.dataset.c=i.id;b.textContent=PT[i.text.toLowerCase()]||i.text;if(hl.includes(i.text.toLowerCase()))HOLDids.add(i.id);bindCmd(b);anchor.before(b)}
+ HOLD=HOLDids}
+function start(files){gameName=(Object.keys(files).find(k=>/^micro\d*\.exe$/.test(k))||'micro1.exe').replace(/\.exe$/,'');$('#load').style.display='none';const url=URL.createObjectURL(new Blob([$('#engine').textContent],{type:'text/javascript'}));wk=new Worker(url);
  wk.onmessage=e=>{const d=e.data;if(d.t=='frame'){const img=new ImageData(new Uint8ClampedArray(d.f.buffer),640,480);ctx.putImageData(img,-15,-15)}
   else if(d.t=='sound'){if(ac)ac.decodeAudioData(d.s).then(b=>{const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}).catch(()=>{})}
-  else if(d.t=='saved')store(d);else if(d.t=='note')toast(d.m);
+  else if(d.t=='menu')menuInfo(d);else if(d.t=='saved')store(d);else if(d.t=='note')toast(d.m);
   else{$('#load').style.display='flex';$('#st').textContent=(d.t=='error'?'Erro: ':'')+d.m;if(d.t=='msg')setTimeout(()=>$('#load').style.display='none',3000)}};
  wk.postMessage({t:'start',files})}
 let timer;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(timer);timer=setTimeout(()=>t.style.display='none',2000)}
 const cheatButtons=()=>[...document.querySelectorAll('#cheats [data-c]')];
-async function store(d){try{await db('readwrite',s=>s.put({when:Date.now(),cheats:d.extra,state:d.state},'slot'+d.slot));toast('Salvo no espaço '+d.slot)}catch(e){toast('Falha ao salvar: '+(e&&e.message))}}
+async function store(d){try{await db('readwrite',s=>s.put({when:Date.now(),cheats:d.extra,state:d.state},sk(d.slot)));toast('Salvo no espaço '+d.slot)}catch(e){toast('Falha ao salvar: '+(e&&e.message))}}
 async function showSaves(){if(!wk)return;const box=$('#slots');const rows=[];
- for(let n=1;n<=5;n++){let v;try{v=await db('readonly',s=>s.get('slot'+n))}catch(e){}
+ for(let n=1;n<=5;n++){let v;try{v=await db('readonly',s=>s.get(sk(n)))}catch(e){}
   const label=document.createElement('span');label.textContent=n+': '+(v?new Date(v.when).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'vazio');
   const sv=document.createElement('button');sv.textContent='Salvar';sv.onclick=()=>{if(v&&!confirm('Substituir o espaço '+n+'?'))return;$('#saves').style.display='none';wk.postMessage({t:'save',slot:n,extra:cheatButtons().map(b=>b.classList.contains('on'))})};
   const ld=document.createElement('button');ld.textContent='Carregar';ld.disabled=!v;ld.onclick=()=>{wk.postMessage({t:'load',state:v.state});cheatButtons().forEach((b,i)=>b.classList.toggle('on',!!v.cheats[i]));syncHold();$('#saves').style.display='none';toast('Carregado o espaço '+n)};
@@ -439,14 +457,15 @@ function unlock(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)
 addEventListener('pointerdown',unlock);
 for(const b of document.querySelectorAll('[data-k]')){const k=+b.dataset.k;const up=()=>{if(b.classList.contains('on')){b.classList.remove('on');key(k,false)}};
  b.onpointerdown=e=>{e.preventDefault();b.classList.add('on');key(k,true)};b.onpointerup=b.onpointercancel=b.onpointerleave=b.onlostpointercapture=up;b.oncontextmenu=e=>e.preventDefault()}
-const HOLD=new Set([836,837]);
+let HOLD=new Set([836,837]);
 const syncHold=()=>wk&&wk.postMessage({t:'hold',ids:cheatButtons().filter(b=>b.classList.contains('on')&&HOLD.has(+b.dataset.c)).map(b=>+b.dataset.c)});
-for(const b of document.querySelectorAll('[data-c]'))b.onclick=()=>{const id=+b.dataset.c,inCheats=b.parentNode.id=='cheats';
+function bindCmd(b){b.onclick=()=>{const id=+b.dataset.c,inCheats=!!b.closest('#cheats');
  if(inCheats&&HOLD.has(id)&&b.classList.contains('on')){b.classList.remove('on')}
  else{wk&&wk.postMessage({t:'cmd',id});if(inCheats)b.classList.toggle('on')}
  if(inCheats)$('#cheats').style.display='none';
- if(id==32505)for(const x of cheatButtons())x.classList.remove('on');
- syncHold()};
+ if(b.dataset.role=='new')for(const x of cheatButtons())x.classList.remove('on');
+ syncHold()}}
+for(const b of document.querySelectorAll('[data-c]'))bindCmd(b);
 $('#bc').onclick=()=>$('#cheats').style.display='flex';$('#close').onclick=$('#back').onclick=()=>$('#cheats').style.display='none';
 $('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
 $('#other').onclick=async()=>{try{await db('readwrite',s=>s.delete('game'))}catch(e){}location.reload()};
