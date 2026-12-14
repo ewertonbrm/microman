@@ -1,6 +1,6 @@
 /* Service worker: guarda o app e o emulador (js-dos) para jogar offline. */
-const VERSION = "carmen-ptbr-v3";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
+const VERSION = "carmen-ptbr-v4";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./emu/js-dos.js", "./emu/wdosbox.js", "./emu/wdosbox.wasm.js"];
 const CDN_HOSTS = ["cdn.jsdelivr.net", "unpkg.com", "js-dos.com"];
 
 self.addEventListener("install", e => {
