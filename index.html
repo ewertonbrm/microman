@@ -111,10 +111,21 @@ legend{padding:0 6px;color:var(--dim);font-size:13px}
     <label class="opt"><input type="radio" name="mode" value="original"><span><b>Original</b><span class="small">Com o sono e o prazo de 144 horas.</span></span></label>
   </fieldset>
 
+  <fieldset>
+    <legend>Video (cores)</legend>
+    <select id="video" style="min-height:44px;border-radius:10px;background:var(--key);color:var(--fg);border:1px solid var(--line);padding:0 10px;font:inherit">
+      <option value="ega" selected>EGA (16 cores, recomendado)</option>
+      <option value="">CGA (rosa e ciano, o padrao antigo)</option>
+      <option value="egah">EGA alta resolucao</option>
+    </select>
+    <span class="small">Tandy e Hercules ficam com a tela quebrada neste emulador, por isso nao estao na lista.</span>
+  </fieldset>
+
   <label class="opt"><input type="checkbox" id="kbAuto" checked><span><b>Abrir o teclado na tela ao iniciar</b><span class="small">O jogo pede seu nome logo no comeco. Depois voce fecha e abre pelos botoes.</span></span></label>
 
   <button class="btn accent" id="go" type="button" disabled>Jogar</button>
   <div id="err" class="small" role="alert"></div>
+  <p class="small" style="margin:0" id="ver"></p>
   <p class="small" style="margin:0">Na primeira vez precisa de internet para baixar o emulador; depois funciona offline. Os recordes e jogos salvos ficam guardados neste navegador.</p>
 </main>
 
@@ -152,12 +163,8 @@ legend{padding:0 6px;color:var(--dim);font-size:13px}
 
 <script>
 "use strict";
-var CDN = [
-  "emu/",
-  "https://js-dos.com/6.22/current/",
-  "https://unpkg.com/js-dos@6.22.60/dist/",
-  "https://cdn.jsdelivr.net/npm/js-dos@6.22.60/dist/"
-];
+var APP_VERSION = "v7";
+var CDN = ["emu/"];
 var SAVE_KEY = "carmen_europe_ptbr_saves_v1";
 
 var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -209,10 +216,12 @@ function fire(type, d, repeat) {
   } catch (e) {}
   canvas.dispatchEvent(ev);      /* sobe por document e window: pega o ouvinte onde estiver */
 }
+var SHIFT = { key: "Shift", code: "ShiftLeft", kc: 16, shift: true };
 function tap(d) {
+  if (d.shift) fire("keydown", SHIFT);
   fire("keydown", d);
   if (d.ch) fire("keypress", d);
-  setTimeout(function () { fire("keyup", d); }, 45);
+  setTimeout(function () { fire("keyup", d); if (d.shift) fire("keyup", SHIFT); }, 45);
 }
 function typeChar(c) { var d = charKey(c); if (d) tap(d); }
 
@@ -430,6 +439,18 @@ function withTimeout(p, ms, msg) {
     p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
   });
 }
+async function checkEmu() {
+  var bad = [], names = ["js-dos.js", "wdosbox.js", "wdosbox.wasm.js"];
+  for (var i = 0; i < names.length; i++) {
+    try {
+      var r = await fetch("emu/" + names[i] + "?c=" + Date.now(), { cache: "no-store" });
+      var len = (await r.clone().arrayBuffer()).byteLength;
+      var head = (await r.text()).slice(0, 15).toLowerCase();
+      if (!r.ok || len < 5000 || head.indexOf("<") === 0) bad.push("emu/" + names[i] + " (HTTP " + r.status + ", " + len + " bytes)");
+    } catch (e) { bad.push("emu/" + names[i] + " (sem acesso: " + (e && e.message || e) + ")"); }
+  }
+  return bad.length ? "[" + APP_VERSION + "] O emulador nao esta no site. Faltam ou estao errados: " + bad.join("; ") + ". Suba a pasta emu/ inteira junto com o index.html e abra de novo." : "";
+}
 async function bootEmulator() {
   var errs = [];
   for (var i = 0; i < CDN.length; i++) {
@@ -469,6 +490,8 @@ async function start() {
   var patched = patchExe(files["CARMEN.EXE"].data, mode);
   $("#start").hidden = true; $("#play").hidden = false;
   try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {}
+  var diag = await checkEmu();
+  if (diag) { back(diag); return; }
   var emu;
   try { emu = await bootEmulator(); } catch (e) { back(e.message); return; }
   try {
@@ -478,7 +501,7 @@ async function start() {
     if (saved) { try { await withTimeout(emu.fs.extract(blobUrl(saved)), 15000, "salvamento"); } catch (e) {} }
     emu.fs.createFile("CARMEN.EXE", files["CARMEN.EXE"].data);
     status("Iniciando o jogo...");
-    ci = await withTimeout(emu.main(["-c", "CARMEN.EXE"]), 30000, "o jogo nao iniciou");
+    ci = await withTimeout(emu.main(["-c", "CARMEN.EXE" + ($("#video").value ? " " + $("#video").value : "")]), 30000, "o jogo nao iniciou");
     status(patched || mode === "original" ? "" : "Aviso: este CARMEN.EXE nao e o traduzido; o modo de tempo nao foi aplicado.");
     if (autoKb) showVkb(true);
     setInterval(saveNow, 15000);
@@ -489,7 +512,7 @@ document.addEventListener("visibilitychange", function () { if (document.hidden)
 window.addEventListener("pagehide", saveNow);
 try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
 window.addEventListener("unhandledrejection", function (e) { status("Erro: " + (e.reason && e.reason.message || e.reason)); });
-refreshZipInfo(); buildVkb(); resetIme();
+$("#ver").textContent = "Versao do app: " + APP_VERSION; refreshZipInfo(); buildVkb(); resetIme();
 document.addEventListener("contextmenu", function (e) { if (e.target.closest("#play,#vkb")) e.preventDefault(); });
 </script>
 </body>
