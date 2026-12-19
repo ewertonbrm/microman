@@ -1,519 +1,499 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0d1220">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Carmen Europa">
-<title>Carmen Sandiego Europa PT-BR</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>MicroMan Web</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{
-  --bg:#0d1220; --panel:#151c2f; --key:#222c46; --key-hi:#33426b; --line:#2c3757;
-  --fg:#e8ebf4; --dim:#9aa4c0; --accent:#f0b440; --bad:#e2655e;
-  --r:14px;
-}
-[hidden]{display:none!important}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
-  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-button{font:inherit;color:inherit}
-.btn{appearance:none;border:1px solid var(--line);background:var(--key);border-radius:var(--r);
-  min-height:48px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:6px;
-  user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}
-.btn:active,.btn.on,.btn.down{background:var(--key-hi);border-color:#4a5c90}
-.btn.accent{background:var(--accent);color:#1b1405;border-color:#ffd37a;font-weight:700}
-.btn.accent:active,.btn.accent.down{background:#ffd37a}
-.small{font-size:13px;color:var(--dim)}
+html,body{margin:0;height:100%;background:#000;color:#eee;font:14px sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column}
+#bar{display:flex;flex-wrap:wrap;gap:4px;padding:4px;justify-content:center}
+button{background:#222;color:#eee;border:1px solid #666;border-radius:8px;padding:8px 10px;font:inherit}
+#scr{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#pad{display:flex;justify-content:space-between;align-items:flex-end;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+#dir{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,48px);gap:2px}
+#act{display:flex;gap:12px}#act button{width:76px;height:76px;border-radius:50%}
+#dir button{font-size:20px;padding:0}.on{background:#06c}
+@media(orientation:landscape){#pad{position:fixed;bottom:0;left:0;right:0;pointer-events:none;opacity:.55}#pad button{pointer-events:auto}}
+#diag,#saves,#cheats,#load{position:fixed;inset:0;background:#000e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center}
+#load{display:flex}
+#cheats{overflow-y:auto;justify-content:flex-start;padding-top:calc(16px + env(safe-area-inset-top))}#cheats button{min-width:200px}#back{background:#06c}
+#slots{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;text-align:left}button:disabled{opacity:.35}#toast{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:#06c;padding:10px 16px;border-radius:8px;display:none;z-index:9}
+</style></head><body>
+<div id="bar"><button data-role="new" data-c="32505">Novo jogo</button><button data-role="pause" data-c="806">Pausa</button><button data-role="sound" data-c="910">Som</button><button id="bs">Salvar / Carregar</button><button id="bc">Cheats</button><button id="fs">Tela cheia</button><button id="other">Trocar ZIP</button><button id="inst">Instalar app</button><button id="tsnd">Testar áudio</button></div>
+<div id="scr"><canvas id="cv" width="512" height="320"></canvas></div>
+<div id="pad"><div id="dir"><span></span><button data-k="38">▲</button><span></span><button data-k="37">◀</button><span></span><button data-k="39">▶</button><span></span><button data-k="40">▼</button><span></span></div>
+<div id="act"><button data-k="17">Tiro</button><button data-k="32">Pulo</button></div></div>
+<div id="cheats"><button id="back">⬅ Voltar ao jogo</button><b>Cheats do próprio jogo</b><small>Inicie uma partida antes de ativar.</small>
+<button data-c="833">Tiro forte</button><button data-c="837">Super pulo</button><button data-c="834">Tiro triplo</button><button data-c="835">Mísseis teleguiados</button><button data-c="836">Escudo</button><button data-c="846">Energia</button><small>Escudo e super pulo ficam ligados até você desligar, e podem ficar ligados juntos.</small><button id="close">⬅ Voltar ao jogo</button></div>
+<div id="saves"><b>Salvar / Carregar</b><small>Salva o jogo no ponto exato em que está.</small><div id="slots"></div><p id="note"></p><button id="sclose">Voltar ao jogo</button></div>
+<div id="toast"></div>
+<div id="diag"><b>Instalação</b><p id="dtext" style="white-space:pre-line;text-align:left"></p><button onclick="document.getElementById('diag').style.display='none'">Voltar</button></div>
+<div id="load"><h2>MicroMan Web</h2><p>Escolha o ZIP do seu <b>Adventure 1</b> (versão 2.0).<br>Ele fica somente neste aparelho.</p><input type="file" id="zip" accept=".zip"><p id="st"></p></div>
+<script id="engine" type="text/js-worker">
+// Interpretador x86 de 32 bits (subconjunto usado por programas MSVC)
 
-/* ---------- tela inicial ---------- */
-#start{max-width:520px;margin:0 auto;padding:28px 18px 32px;display:flex;flex-direction:column;gap:18px}
-#start h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:.01em}
-#start h1 span{display:block;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
-fieldset{border:1px solid var(--line);border-radius:var(--r);margin:0;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}
-legend{padding:0 6px;color:var(--dim);font-size:13px}
-.opt{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-.opt input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none}
-.opt b{display:block}
-#go{min-height:56px;font-size:18px}
-#err{color:var(--bad);white-space:pre-wrap}
-
-/* ---------- jogo ---------- */
-#play{display:grid;gap:8px;padding:8px 10px 8px;
-  grid-template-columns:minmax(0,1fr);
-  grid-template-areas:"screen" "status" "ctrl" "util";align-content:start;padding-bottom:4px}
-#screen{grid-area:screen;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3;width:100%;max-height:62dvh;margin:0 auto}
-#jsdos{display:block;width:100%;height:100%;image-rendering:pixelated;background:#000;outline:none}
-#status{grid-area:status;min-height:18px;text-align:center}
-#ctrl{grid-area:ctrl;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
-#dpad{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,62px);gap:6px}
-#dpad .btn{min-height:0;padding:0;font-size:24px;border-radius:12px}
-#dpad .u{grid-column:2;grid-row:1}#dpad .l{grid-column:1;grid-row:2}#dpad .r{grid-column:3;grid-row:2}#dpad .d{grid-column:2;grid-row:3}
-#acts{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;gap:8px;min-width:150px}
-#acts .enter{grid-column:1/3;min-height:68px;font-size:19px}
-#mid{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}
-#util{grid-area:util;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#util .btn{min-height:46px;font-size:13px;flex-direction:column;gap:2px;padding:0 4px;line-height:1.15;text-align:center}
-
-/* teclado na tela */
-#vkb{position:static;background:rgba(13,18,32,.97);border-top:1px solid var(--line);
-  padding:8px 6px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
-.kr{display:flex;gap:5px;justify-content:center}
-.kr .btn{flex:1 1 0;min-width:0;min-height:40px;padding:0;font-size:16px;border-radius:9px}
-.kr .w15{flex:1.5}.kr .w2{flex:2}.kr .w4{flex:4}
-#vkb .top{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
-#ime{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}
-
-/* paisagem: tela no centro, controles nas laterais, teclado fixo embaixo */
-@media (orientation:landscape) and (max-height:560px){
-  #vkb{position:fixed;left:0;right:0;bottom:0;z-index:20;gap:3px;padding-top:3px}
-  .kr .btn{min-height:30px;font-size:14px}
-  #play{grid-template-columns:minmax(120px,1fr) minmax(0,calc((100dvh - var(--kb,0px) - 60px) * 4 / 3)) minmax(120px,1fr);
-    grid-template-areas:"dpad screen acts" "dpad util acts";grid-template-rows:1fr 40px;
-    height:calc(100dvh - var(--kb,0px));padding:6px 8px;gap:6px;align-content:stretch}
-  #screen{max-height:none;height:100%;aspect-ratio:auto}
-  #status{grid-area:screen;align-self:end;background:rgba(0,0,0,.6);z-index:2}
-  #ctrl{display:contents}
-  #mid{display:none}
-  #dpad{grid-area:dpad;align-self:center;justify-self:center;grid-template-columns:repeat(3,minmax(0,52px));grid-template-rows:repeat(3,minmax(0,52px))}
-  #acts{grid-area:acts;align-self:center;justify-self:center;width:100%;max-width:200px;gap:5px}
-  #acts .btn{min-height:34px}#acts .enter{min-height:46px}
-  #util{grid-area:util;grid-template-columns:repeat(4,1fr);gap:5px}
-  #util .btn{min-height:38px;font-size:11px}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.noselect,.noselect *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-</style>
-</head>
-<body class="noselect">
-
-<main id="start">
-  <h1><span>Acme Detective Agency</span>Carmen Sandiego: Onde fica a Europa?</h1>
-  <p class="small" style="margin:0">Versao em portugues (sem acentos). O jogo roda aqui no navegador, com direcional e teclado na tela.</p>
-
-  <fieldset id="zipbox">
-    <legend>Arquivos do jogo</legend>
-    <div id="zipinfo" class="small">Nenhum zip carregado ainda.</div>
-    <input type="file" id="zipfile" accept=".zip,application/zip,application/x-zip-compressed" hidden>
-    <button class="btn" id="pick" type="button">Escolher o zip do jogo</button>
-    <span class="small">O zip precisa ter CARMEN.EXE, CARMEN.DAT, GRAFLIB.DAT, DETECTIV.DAT e HALLFAME.DAT (pode estar dentro de uma pasta). Fica guardado so neste aparelho; os arquivos do jogo nao vao dentro do app.</span>
-  </fieldset>
-
-  <fieldset>
-    <legend>Tempo do caso</legend>
-    <label class="opt"><input type="radio" name="mode" value="nosleep" checked><span><b>Sem sono (recomendado)</b><span class="small">As 22h o detetive nao dorme mais, entao as 9 horas por noite nao sao descontadas.</span></span></label>
-    <label class="opt"><input type="radio" name="mode" value="infinite"><span><b>Tempo infinito</b><span class="small">O relogio anda, mas o prazo nunca acaba.</span></span></label>
-    <label class="opt"><input type="radio" name="mode" value="original"><span><b>Original</b><span class="small">Com o sono e o prazo de 144 horas.</span></span></label>
-  </fieldset>
-
-  <fieldset>
-    <legend>Video (cores)</legend>
-    <select id="video" style="min-height:44px;border-radius:10px;background:var(--key);color:var(--fg);border:1px solid var(--line);padding:0 10px;font:inherit">
-      <option value="ega" selected>EGA (16 cores, recomendado)</option>
-      <option value="">CGA (rosa e ciano, o padrao antigo)</option>
-      <option value="egah">EGA alta resolucao</option>
-    </select>
-    <span class="small">Tandy e Hercules ficam com a tela quebrada neste emulador, por isso nao estao na lista.</span>
-  </fieldset>
-
-  <label class="opt"><input type="checkbox" id="kbAuto" checked><span><b>Abrir o teclado na tela ao iniciar</b><span class="small">O jogo pede seu nome logo no comeco. Depois voce fecha e abre pelos botoes.</span></span></label>
-
-  <button class="btn accent" id="go" type="button" disabled>Jogar</button>
-  <div id="err" class="small" role="alert"></div>
-  <p class="small" style="margin:0" id="ver"></p>
-  <p class="small" style="margin:0">Na primeira vez precisa de internet para baixar o emulador; depois funciona offline. Os recordes e jogos salvos ficam guardados neste navegador.</p>
-</main>
-
-<section id="play" hidden>
-  <div id="screen"><canvas id="jsdos" tabindex="-1"></canvas></div>
-  <div id="status" class="small"></div>
-
-  <div id="ctrl">
-    <div id="dpad" aria-label="Direcional">
-      <button class="btn u" type="button" data-k="ArrowUp" data-rep="1" aria-label="Cima">&#9650;</button>
-      <button class="btn l" type="button" data-k="ArrowLeft" data-rep="1" aria-label="Esquerda">&#9664;</button>
-      <button class="btn r" type="button" data-k="ArrowRight" data-rep="1" aria-label="Direita">&#9654;</button>
-      <button class="btn d" type="button" data-k="ArrowDown" data-rep="1" aria-label="Baixo">&#9660;</button>
-    </div>
-    <div id="mid"></div>
-    <div id="acts">
-      <button class="btn accent enter" type="button" data-k="Enter">Enter</button>
-      <button class="btn" type="button" data-k="Escape">Esc</button>
-      <button class="btn" type="button" data-k="Space">Espaco</button>
-      <button class="btn" type="button" data-k="Tab">Tab</button>
-      <button class="btn" type="button" data-k="Backspace">&#9003;</button>
-    </div>
-  </div>
-
-  <div id="util">
-    <button class="btn" id="bAndroid" type="button">Teclado<br>do Android</button>
-    <button class="btn" id="bVkb" type="button">Teclado<br>na tela</button>
-    <button class="btn" id="bSound" type="button">Som<br>ligado</button>
-    <button class="btn" id="bFull" type="button">Tela<br>cheia</button>
-  </div>
-</section>
-
-<div id="vkb" hidden></div>
-<input id="ime" type="text" inputmode="text" enterkeyhint="enter" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Entrada de texto">
-
-<script>
-"use strict";
-var APP_VERSION = "v7";
-var CDN = ["emu/"];
-var SAVE_KEY = "carmen_europe_ptbr_saves_v1";
-
-var $ = function (s, r) { return (r || document).querySelector(s); };
-var canvas = $("#jsdos"), ime = $("#ime"), vkb = $("#vkb");
-var ci = null, muted = false, shift = false;
-
-function status(t) { $("#status").textContent = t || ""; }
-function b64ToBytes(b64) {
-  var bin = atob(b64), u = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  return u;
-}
-function bytesToB64(u8) {
-  var s = "", CH = 0x8000;
-  for (var i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
-  return btoa(s);
-}
-function blobUrl(b64) { return URL.createObjectURL(new Blob([b64ToBytes(b64)], { type: "application/zip" })); }
-function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-
-/* ===== teclas ===== */
-var KEYS = {
-  ArrowUp: { key: "ArrowUp", code: "ArrowUp", kc: 38 }, ArrowDown: { key: "ArrowDown", code: "ArrowDown", kc: 40 },
-  ArrowLeft: { key: "ArrowLeft", code: "ArrowLeft", kc: 37 }, ArrowRight: { key: "ArrowRight", code: "ArrowRight", kc: 39 },
-  Enter: { key: "Enter", code: "Enter", kc: 13 }, Escape: { key: "Escape", code: "Escape", kc: 27 },
-  Space: { key: " ", code: "Space", kc: 32, ch: 32 }, Tab: { key: "Tab", code: "Tab", kc: 9 },
-  Backspace: { key: "Backspace", code: "Backspace", kc: 8 }
-};
-for (var f = 1; f <= 10; f++) KEYS["F" + f] = { key: "F" + f, code: "F" + f, kc: 111 + f };
-var PUNCT = { ".": [190, "Period", false], ",": [188, "Comma", false], "-": [189, "Minus", false], "'": [222, "Quote", false],
-  "/": [191, "Slash", false], ";": [186, "Semicolon", false], "=": [187, "Equal", false],
-  ":": [186, "Semicolon", true], "?": [191, "Slash", true], "!": [49, "Digit1", true], "(": [57, "Digit9", true],
-  ")": [48, "Digit0", true], "_": [189, "Minus", true], "+": [187, "Equal", true], "\"": [222, "Quote", true] };
-function charKey(c) {
-  if (c === " ") return KEYS.Space;
-  if (/[a-z]/i.test(c)) { var up = c.toUpperCase(); return { key: c, code: "Key" + up, kc: up.charCodeAt(0), ch: c.charCodeAt(0), shift: c !== c.toLowerCase() }; }
-  if (/[0-9]/.test(c)) return { key: c, code: "Digit" + c, kc: c.charCodeAt(0), ch: c.charCodeAt(0) };
-  var p = PUNCT[c]; if (p) return { key: c, code: p[1], kc: p[0], ch: c.charCodeAt(0), shift: p[2] };
-  return null;
-}
-function fire(type, d, repeat) {
-  var ev = new KeyboardEvent(type, { key: d.key, code: d.code, bubbles: true, cancelable: true, shiftKey: !!d.shift, repeat: !!repeat });
-  var kc = d.kc, ch = type === "keypress" ? (d.ch || 0) : 0;
-  try {
-    Object.defineProperty(ev, "keyCode", { get: function () { return type === "keypress" ? ch : kc; } });
-    Object.defineProperty(ev, "which", { get: function () { return type === "keypress" ? ch : kc; } });
-    Object.defineProperty(ev, "charCode", { get: function () { return ch; } });
-  } catch (e) {}
-  canvas.dispatchEvent(ev);      /* sobe por document e window: pega o ouvinte onde estiver */
-}
-var SHIFT = { key: "Shift", code: "ShiftLeft", kc: 16, shift: true };
-function tap(d) {
-  if (d.shift) fire("keydown", SHIFT);
-  fire("keydown", d);
-  if (d.ch) fire("keypress", d);
-  setTimeout(function () { fire("keyup", d); if (d.shift) fire("keyup", SHIFT); }, 45);
-}
-function typeChar(c) { var d = charKey(c); if (d) tap(d); }
-
-/* ===== botoes com segurar para repetir ===== */
-function bindHold(btn) {
-  var d = KEYS[btn.dataset.k], rep = btn.dataset.rep === "1", t1, t2, held = false;
-  function up(e) {
-    if (!held) return; held = false; btn.classList.remove("down");
-    clearTimeout(t1); clearInterval(t2); fire("keyup", d);
+const MEMSZ=0x4000000, API=0x3F00000;
+class CPU{
+ constructor(){this.buf=new ArrayBuffer(MEMSZ);this.m=new Uint8Array(this.buf);this.d=new DataView(this.buf);
+  this.r=new Int32Array(8);this.eip=0;this.cf=0;this.zf=0;this.sf=0;this.of=0;this.pf=0;this.df=0;this.fs=0;
+  this.st=new Float64Array(8);this.top=0;this.fsw=0;this.fcw=0x37f;this.api=null;this.count=0;}
+ r8(a){return this.m[a]} r16(a){return this.d.getUint16(a,true)} r32(a){return this.d.getInt32(a,true)}
+ w8(a,v){this.m[a]=v} w16(a,v){this.d.setUint16(a,v,true)} w32(a,v){this.d.setInt32(a,v,true)}
+ rd(a,s){if(a>>>0>=MEMSZ-4)throw new Error('leitura fora: '+(a>>>0).toString(16));return s==4?this.r32(a):s==2?this.r16(a):this.m[a]}
+ wr(a,s,v){if(a>>>0<0x1000||a>>>0>=MEMSZ-4)throw new Error('escrita fora: '+(a>>>0).toString(16));if(s==4)this.w32(a,v);else if(s==2)this.w16(a,v);else this.m[a]=v}
+ f8(){return this.m[this.eip++]} f16(){const v=this.r16(this.eip);this.eip+=2;return v} f32(){const v=this.r32(this.eip);this.eip+=4;return v}
+ fs8(){return this.f8()<<24>>24}
+ gr(i,s){const r=this.r;return s==4?r[i]:s==2?r[i]&0xffff:i<4?r[i]&255:(r[i-4]>>8)&255}
+ sr(i,s,v){const r=this.r;if(s==4)r[i]=v;else if(s==2)r[i]=(r[i]&0xffff0000)|(v&0xffff);else if(i<4)r[i]=(r[i]&~255)|(v&255);else r[i-4]=(r[i-4]&~0xff00)|((v&255)<<8)}
+ // ModRM: devolve reg; deixa this.mr (registrador) ou this.ea (endereco)
+ modrm(seg){const b=this.f8(),mod=b>>6,reg=(b>>3)&7;let rm=b&7;
+  if(mod==3){this.mr=rm;return reg}
+  this.mr=-1;let a=0;
+  if(rm==4){const s=this.f8(),i=(s>>3)&7,base=s&7;if(i!=4)a=this.r[i]<<(s>>6);
+   if(base==5&&mod==0)a+=this.f32();else a+=this.r[base]}
+  else if(rm==5&&mod==0)a=this.f32();else a=this.r[rm];
+  if(mod==1)a+=this.fs8();else if(mod==2)a+=this.f32();
+  this.ea=(a+seg)|0;return reg}
+ grm(s){return this.mr>=0?this.gr(this.mr,s):this.rd(this.ea,s)}
+ srm(s,v){if(this.mr>=0)this.sr(this.mr,s,v);else this.wr(this.ea,s,v)}
+ push(v){this.r[4]-=4;this.w32(this.r[4],v)} pop(){const v=this.r32(this.r[4]);this.r[4]+=4;return v}
+ szp(v,s){const sh=32-s*8;const x=v<<sh;this.zf=x==0?1:0;this.sf=x<0?1:0;let p=v&255;p^=p>>4;this.pf=(0x9669>>(p&15))&1}
+ alu(op,a,b,s){const mask=s==4?0xffffffff:s==2?0xffff:255,top=s*8-1;a=(a&mask)>>>0;b=(b&mask)>>>0;let r,c;
+  switch(op){
+   case 0:case 2:c=op==2?this.cf:0;r=a+b+c;this.cf=r>mask?1:0;this.of=((~(a^b)&(a^r))>>>top)&1;break;
+   case 3:case 5:case 7:c=op==3?this.cf:0;r=a-b-c;this.cf=r<0?1:0;this.of=(((a^b)&(a^r))>>>top)&1;break;
+   case 1:r=a|b;this.cf=this.of=0;break;case 4:r=a&b;this.cf=this.of=0;break;default:r=a^b;this.cf=this.of=0}
+  r=(r&mask)|0;this.szp(r,s);return r}
+ inc(v,s,d){const c=this.cf;const r=this.alu(d>0?0:5,v,1,s);this.cf=c;return r}
+ shift(op,v,n,s){const bits=s*8,mask=s==4?0xffffffff:s==2?0xffff:255;v=(v&mask)>>>0;n&=31;if(!n)return v|0;let r;
+  switch(op){
+   case 0:{const k=n%bits;r=k?((v<<k)|(v>>>(bits-k))):v;r=(r&mask)>>>0;this.cf=r&1;this.of=((r>>>(bits-1))^this.cf)&1;return r|0}
+   case 1:{const k=n%bits;r=k?((v>>>k)|(v<<(bits-k))):v;r=(r&mask)>>>0;this.cf=(r>>>(bits-1))&1;this.of=this.cf^((r>>>(bits-2))&1);return r|0}
+   case 2:case 3:{r=v;for(let i=n%(bits+1);i>0;i--){if(op==2){const c=(r>>>(bits-1))&1;r=(((r<<1)|this.cf)&mask)>>>0;this.cf=c}else{const c=r&1;r=((r>>>1)|(this.cf<<(bits-1)))>>>0;this.cf=c}}return r|0}
+   case 4:case 6:this.cf=n<=bits?(v>>>(bits-n))&1:0;r=n<32?((v<<n)&mask):0;this.of=((r>>>(bits-1))&1)^this.cf;break;
+   case 5:this.cf=(v>>>(n-1))&1;r=v>>>n;this.of=(v>>>(bits-1))&1;break;
+   default:{const x=(v<<(32-bits))>>(32-bits);this.cf=(x>>(n-1))&1;r=(x>>n)&mask;this.of=0}}
+  r|=0;this.szp(r,s);return r}
+ cond(c){let v;switch(c>>1){case 0:v=this.of;break;case 1:v=this.cf;break;case 2:v=this.zf;break;case 3:v=this.cf|this.zf;break;
+  case 4:v=this.sf;break;case 5:v=this.pf;break;case 6:v=this.sf^this.of;break;default:v=this.zf|(this.sf^this.of)}return (v^(c&1))==1}
+ flags(){return 2|this.cf|(this.pf<<2)|(this.zf<<6)|(this.sf<<7)|(this.df<<10)|(this.of<<11)|(this.id||0)}
+ setflags(f){this.cf=f&1;this.pf=(f>>2)&1;this.zf=(f>>6)&1;this.sf=(f>>7)&1;this.df=(f>>10)&1;this.of=(f>>11)&1;this.id=f&0x240000}
+ muldiv(g,s){const v=this.grm(s),r=this.r;
+  if(g==4||g==5){const sg=g==5;const ext=x=>sg?BigInt.asIntN(s*8,BigInt(x)):BigInt.asUintN(s*8,BigInt(x));
+   const p=ext(this.gr(0,s))*ext(v),lo=Number(BigInt.asIntN(32,p)),hi=Number(BigInt.asIntN(32,p>>BigInt(s*8)));
+   if(s==1)this.sr(0,2,Number(BigInt.asUintN(16,p)));else{this.sr(0,s,lo);this.sr(2,s,hi)}
+   this.cf=this.of=(sg?BigInt.asIntN(s*8,p)!=p:(p>>BigInt(s*8))!=0n)?1:0;return}
+  const sg=g==7,B=BigInt(s*8);
+  let n=s==1?BigInt(this.gr(0,2)):(BigInt.asUintN(s*8,BigInt(this.gr(2,s)))<<B)|BigInt.asUintN(s*8,BigInt(this.gr(0,s)));
+  let d=BigInt(v);if(sg){n=BigInt.asIntN(s*16,n);d=BigInt.asIntN(s*8,d)}else d=BigInt.asUintN(s*8,d);
+  if(d==0n)throw new Error('divisao por zero');
+  const q=Number(BigInt.asIntN(32,n/d)),m=Number(BigInt.asIntN(32,n%d));
+  if(s==1){r[0]=(r[0]&~0xffff)|(q&255)|((m&255)<<8)}else{this.sr(0,s,q);this.sr(2,s,m)}}
+ imul(a,b,s){if(s==2){a=a<<16>>16;b=b<<16>>16}const p=a*b,res=s==4?Math.imul(a,b):(p<<16>>16);this.cf=this.of=p!==res?1:0;return res}
+ strop(op,rep,s){const r=this.r,step=this.df?-s:s;
+  for(;;){if(rep&&r[1]==0)return;
+   if(op==0xa4)this.wr(r[7],s,this.rd(r[6],s)),r[6]+=step,r[7]+=step;
+   else if(op==0xaa)this.wr(r[7],s,this.gr(0,s)),r[7]+=step;
+   else if(op==0xac)this.sr(0,s,this.rd(r[6],s)),r[6]+=step;
+   else if(op==0xa6)this.alu(7,this.rd(r[6],s),this.rd(r[7],s),s),r[6]+=step,r[7]+=step;
+   else this.alu(7,this.gr(0,s),this.rd(r[7],s),s),r[7]+=step;
+   if(!rep)return;r[1]--;
+   if((op==0xa6||op==0xae)&&this.zf!=(rep==0xf3?1:0))return}}
+ // ponto flutuante (minimo)
+ fpush(v){this.top=(this.top-1)&7;this.st[this.top]=v} fpop(){const v=this.st[this.top];this.top=(this.top+1)&7;return v}
+ sti(i){return this.st[(this.top+i)&7]} ssti(i,v){this.st[(this.top+i)&7]=v}
+ fcom(a,b){this.fsw&=~0x4500;if(a!=a||b!=b)this.fsw|=0x4500;else if(a<b)this.fsw|=0x100;else if(a==b)this.fsw|=0x4000}
+ farith(g,a,b){switch(g){case 0:return a+b;case 1:return a*b;case 4:return a-b;case 5:return b-a;case 6:return a/b;default:return b/a}}
+ fround(v){switch((this.fcw>>10)&3){case 0:{const f=Math.floor(v),d=v-f;return d>.5||(d==.5&&f%2)?f+1:f}case 1:return Math.floor(v);case 2:return Math.ceil(v);default:return Math.trunc(v)}}
+ fpu(op,seg){const modb=this.m[this.eip];const g=(modb>>3)&7,i=modb&7;this.modrm(seg);const a=this.ea,d=this.d;
+  if(this.mr<0){
+   if(op==0xd8||op==0xdc||op==0xda||op==0xde){const v=op==0xd8?d.getFloat32(a,true):op==0xdc?d.getFloat64(a,true):op==0xda?d.getInt32(a,true):d.getInt16(a,true);
+    if(g==2||g==3){this.fcom(this.sti(0),v);if(g==3)this.fpop()}else this.ssti(0,this.farith(g,this.sti(0),v));return}
+   if(op==0xd9){if(g==0)this.fpush(d.getFloat32(a,true));else if(g==2||g==3){d.setFloat32(a,this.sti(0),true);if(g==3)this.fpop()}else if(g==5)this.fcw=this.r16(a);else if(g==7)this.w16(a,this.fcw);else throw new Error('fpu d9/'+g);return}
+   if(op==0xdd){if(g==0)this.fpush(d.getFloat64(a,true));else if(g==2||g==3){d.setFloat64(a,this.sti(0),true);if(g==3)this.fpop()}else if(g==7)this.w16(a,this.fsw);else throw new Error('fpu dd/'+g);return}
+   if(op==0xdb){if(g==0)this.fpush(this.r32(a));else if(g==2||g==3){this.w32(a,this.fround(this.sti(0)));if(g==3)this.fpop()}else throw new Error('fpu db/'+g);return}
+   if(op==0xdf){if(g==0)this.fpush(d.getInt16(a,true));else if(g==5)this.fpush(Number(d.getBigInt64(a,true)));else if(g==7)d.setBigInt64(a,BigInt(this.fround(this.fpop())),true);else if(g==2||g==3){this.w16(a,this.fround(this.sti(0)));if(g==3)this.fpop()}else throw new Error('fpu df/'+g);return}
+  }else{
+   if(op==0xd8){if(g==2||g==3){this.fcom(this.sti(0),this.sti(i));if(g==3)this.fpop()}else this.ssti(0,this.farith(g,this.sti(0),this.sti(i)));return}
+   if(op==0xd9){const m=modb;if(g==0){this.fpush(this.sti(i));return}if(g==1){const t=this.sti(0);this.ssti(0,this.sti(i));this.ssti(i,t);return}
+    if(m==0xe0)this.ssti(0,-this.sti(0));else if(m==0xe1)this.ssti(0,Math.abs(this.sti(0)));else if(m==0xe4)this.fcom(this.sti(0),0);else if(m==0xe8)this.fpush(1);else if(m==0xee)this.fpush(0);else if(m==0xfa)this.ssti(0,Math.sqrt(this.sti(0)));else throw new Error('fpu d9 '+m.toString(16));return}
+   if(op==0xdb&&(modb==0xe2||modb==0xe3)){this.fsw=0;if(modb==0xe3)this.fcw=0x37f;return}
+   if(op==0xdc||op==0xde){if(op==0xde&&modb==0xd9){this.fcom(this.sti(0),this.sti(1));this.fpop();this.fpop();return}
+    const gg=g>=4?g^1:g;this.ssti(i,this.farith(gg,this.sti(i),this.sti(0)));if(op==0xde)this.fpop();return}
+   if(op==0xdd&&(g==2||g==3)){this.ssti(i,this.sti(0));if(g==3)this.fpop();return}
+   if(op==0xdf&&modb==0xe0){this.sr(0,2,this.fsw|(this.top<<11));return}}
+  throw new Error('fpu '+op.toString(16)+' '+modb.toString(16))}
+ step(){
+  if(this.eip>=API){this.api((this.eip-API)>>2);return}
+  const start=this.eip,r=this.r;let s=4,rep=0,seg=0,op;
+  for(;;){op=this.f8();if(op==0x66)s=2;else if(op==0xf3||op==0xf2)rep=op;else if(op==0x64)seg=this.fs;else if(op==0x26||op==0x2e||op==0x36||op==0x3e||op==0xf0){}else break}
+  if(op<0x40&&(op&7)<6){const g=op>>3,f=op&7,z=(f&1)?s:1;
+   if(f<2){const reg=this.modrm(seg);const v=this.alu(g,this.grm(z),this.gr(reg,z),z);if(g!=7)this.srm(z,v)}
+   else if(f<4){const reg=this.modrm(seg);const v=this.alu(g,this.gr(reg,z),this.grm(z),z);if(g!=7)this.sr(reg,z,v)}
+   else{const imm=z==4?this.f32():z==2?this.f16():this.f8();const v=this.alu(g,this.gr(0,z),imm,z);if(g!=7)this.sr(0,z,v)}return}
+  if(op>=0x40&&op<0x50){const i=op&7;this.sr(i,s,this.inc(this.gr(i,s),s,op<0x48?1:-1));return}
+  if(op>=0x50&&op<0x58){this.push(r[op&7]);return}
+  if(op>=0x58&&op<0x60){const v=this.pop();this.sr(op&7,s,v);return}
+  if(op>=0x70&&op<0x80){const d=this.fs8();if(this.cond(op&15))this.eip+=d;return}
+  if(op>=0xb0&&op<0xb8){this.sr(op&7,1,this.f8());return}
+  if(op>=0xb8&&op<0xc0){this.sr(op&7,s,s==4?this.f32():this.f16());return}
+  if(op>=0x91&&op<0x98){const i=op&7,t=this.gr(i,s);this.sr(i,s,this.gr(0,s));this.sr(0,s,t);return}
+  if(op>=0xd8&&op<=0xdf){this.fpu(op,seg);return}
+  const w=(op&1)?s:1; let g,v,n;
+  const imm=z=>z==4?this.f32():z==2?this.f16():this.f8();
+  switch(op){
+   case 0x60:{const sp=r[4];for(let i=0;i<8;i++)this.push(i==4?sp:r[i]);return}
+   case 0x61:{for(let i=7;i>=0;i--){const x=this.pop();if(i!=4)r[i]=x}return}
+   case 0x68:this.push(imm(s));return; case 0x6a:this.push(this.fs8());return;
+   case 0x69:case 0x6b:{g=this.modrm(seg);v=this.grm(s);n=op==0x6b?this.fs8():imm(s);this.sr(g,s,this.imul(v,n,s));return}
+   case 0x80:case 0x81:case 0x82:case 0x83:{const z=op==0x81||op==0x83?s:1;g=this.modrm(seg);n=op==0x83?this.fs8():imm(z);v=this.alu(g,this.grm(z),n,z);if(g!=7)this.srm(z,v);return}
+   case 0x84:case 0x85:g=this.modrm(seg);this.alu(4,this.grm(w),this.gr(g,w),w);return;
+   case 0x86:case 0x87:g=this.modrm(seg);v=this.grm(w);this.srm(w,this.gr(g,w));this.sr(g,w,v);return;
+   case 0x88:case 0x89:g=this.modrm(seg);this.srm(w,this.gr(g,w));return;
+   case 0x8a:case 0x8b:g=this.modrm(seg);this.sr(g,w,this.grm(w));return;
+   case 0x8c:g=this.modrm(seg);this.srm(2,0);return; case 0x8e:this.modrm(seg);return;
+   case 0x8d:g=this.modrm(0);this.sr(g,s,this.ea);return;
+   case 0x8f:this.modrm(seg);v=this.pop();this.srm(4,v);return;
+   case 0x90:return;
+   case 0x98:if(s==4)r[0]=r[0]<<16>>16;else this.sr(0,2,r[0]<<24>>24);return;
+   case 0x99:if(s==4)r[2]=r[0]>>31;else this.sr(2,2,(r[0]<<16>>31));return;
+   case 0x9b:return;
+   case 0x9c:this.push(this.flags());return; case 0x9d:this.setflags(this.pop());return;
+   case 0x9e:{const f=this.gr(4,1);this.cf=f&1;this.pf=(f>>2)&1;this.zf=(f>>6)&1;this.sf=(f>>7)&1;return}
+   case 0x9f:this.sr(4,1,this.flags());return;
+   case 0xa0:case 0xa1:this.sr(0,w,this.rd(this.f32()+seg,w));return;
+   case 0xa2:case 0xa3:this.wr(this.f32()+seg,w,this.gr(0,w));return;
+   case 0xa4:case 0xa5:this.strop(0xa4,rep,w);return; case 0xa6:case 0xa7:this.strop(0xa6,rep,w);return;
+   case 0xaa:case 0xab:this.strop(0xaa,rep,w);return; case 0xac:case 0xad:this.strop(0xac,rep,w);return; case 0xae:case 0xaf:this.strop(0xae,rep,w);return;
+   case 0xa8:case 0xa9:this.alu(4,this.gr(0,w),imm(w),w);return;
+   case 0xc0:case 0xc1:case 0xd0:case 0xd1:case 0xd2:case 0xd3:{g=this.modrm(seg);n=op<0xd0?this.f8():op<0xd2?1:r[1]&255;this.srm(w,this.shift(g,this.grm(w),n,w));return}
+   case 0xc2:{n=this.f16();this.eip=this.pop();r[4]+=n;return} case 0xc3:this.eip=this.pop();return;
+   case 0xc6:case 0xc7:this.modrm(seg);this.srm(w,imm(w));return;
+   case 0xc8:{n=this.f16();this.f8();this.push(r[5]);r[5]=r[4];r[4]-=n;return}
+   case 0xc9:r[4]=r[5];r[5]=this.pop();return;
+   case 0xe0:case 0xe1:case 0xe2:{const d=this.fs8();r[1]--;if(r[1]!=0&&(op==0xe2||this.zf==(op&1)))this.eip+=d;return}
+   case 0xe3:{const d=this.fs8();if(r[1]==0)this.eip+=d;return}
+   case 0xe8:{const d=this.f32();this.push(this.eip);this.eip=(this.eip+d)|0;return}
+   case 0xe9:{const d=this.f32();this.eip=(this.eip+d)|0;return}
+   case 0xeb:{const d=this.fs8();this.eip+=d;return}
+   case 0xf5:this.cf^=1;return;case 0xf8:this.cf=0;return;case 0xf9:this.cf=1;return;case 0xfc:this.df=0;return;case 0xfd:this.df=1;return;
+   case 0xf6:case 0xf7:{g=this.modrm(seg);if(g<2){v=this.grm(w);this.alu(4,v,imm(w),w)}else if(g==2)this.srm(w,~this.grm(w));
+     else if(g==3){v=this.grm(w);const x=this.alu(5,0,v,w);this.srm(w,x)}else this.muldiv(g,w);return}
+   case 0xfe:case 0xff:{g=this.modrm(seg);
+     if(g<2){this.srm(w,this.inc(this.grm(w),w,g?-1:1));return}
+     v=this.grm(4);if(g==2){this.push(this.eip);this.eip=v}else if(g==4)this.eip=v;else if(g==6)this.push(v);else break;return}
+   case 0x0f:{const o=this.f8();
+     if(o>=0x80&&o<0x90){const d=this.f32();if(this.cond(o&15))this.eip+=d;return}
+     if(o>=0x90&&o<0xa0){this.modrm(seg);this.srm(1,this.cond(o&15)?1:0);return}
+     if(o>=0x40&&o<0x50){g=this.modrm(seg);v=this.grm(s);if(this.cond(o&15))this.sr(g,s,v);return}
+     if(o==0xb6||o==0xb7){g=this.modrm(seg);this.sr(g,s,this.grm(o==0xb6?1:2));return}
+     if(o==0xbe||o==0xbf){g=this.modrm(seg);const z=o==0xbe?1:2,sh=32-z*8;this.sr(g,s,this.grm(z)<<sh>>sh);return}
+     if(o==0xaf){g=this.modrm(seg);this.sr(g,s,this.imul(this.gr(g,s),this.grm(s),s));return}
+     if(o==0xa4||o==0xa5||o==0xac||o==0xad){g=this.modrm(seg);n=((o&1)?r[1]:this.f8())&31;if(!n)return;const a=this.grm(4),b=r[g];
+       if(o<0xa8){this.cf=(a>>>(32-n))&1;v=(a<<n)|(b>>>(32-n))}else{this.cf=(a>>>(n-1))&1;v=(a>>>n)|(b<<(32-n))}this.szp(v,4);this.srm(4,v|0);return}
+     if(o==0xa3||o==0xab||o==0xb3||o==0xbb||o==0xba){g=this.modrm(seg);let bit,kind;
+       if(o==0xba){bit=this.f8()&31;kind=g&3}else{bit=r[g];kind=(o>>3)&3;if(this.mr<0)this.ea+=(bit>>5)*4;bit&=31}
+       v=this.grm(4);this.cf=(v>>>bit)&1;if(kind==1)this.srm(4,v|(1<<bit));else if(kind==2)this.srm(4,v&~(1<<bit));else if(kind==3)this.srm(4,v^(1<<bit));return}
+     if(o==0xbc||o==0xbd){g=this.modrm(seg);v=this.grm(s)>>>0;this.zf=v?0:1;if(v)r[g]=o==0xbd?31-Math.clz32(v):31-Math.clz32(v&-v);return}
+     if(o>=0xc8){const i=o&7,x=r[i];r[i]=(x<<24)|((x&0xff00)<<8)|((x>>>8)&0xff00)|(x>>>24);return}
+     if(o==0xa2){const l=r[0];if(l==0){r[0]=1;r[3]=0x756e6547;r[2]=0x49656e69;r[1]=0x6c65746e}else{r[0]=0x480;r[3]=r[1]=0;r[2]=1}return}
+     break}
   }
-  btn.addEventListener("pointerdown", function (e) {
-    e.preventDefault(); if (held) return; held = true; btn.classList.add("down");
-    try { btn.setPointerCapture(e.pointerId); } catch (x) {}
-    fire("keydown", d);
-    if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
-    if (rep) t1 = setTimeout(function () { t2 = setInterval(function () { fire("keydown", d, true); }, 85); }, 360);
-  });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { btn.addEventListener(n, up); });
-  btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  throw new Error('instrucao nao suportada '+op.toString(16)+' '+this.m[start+1].toString(16)+' em '+start.toString(16));
+ }
 }
-document.querySelectorAll("[data-k]").forEach(bindHold);
+//={CPU,API,MEMSZ};
+// Carregador PE e substitutos das funcoes do Windows
 
-/* ===== teclado na tela (sempre disponivel, nao depende do Android) ===== */
-var ROWS = [
-  ["1","2","3","4","5","6","7","8","9","0"],
-  ["q","w","e","r","t","y","u","i","o","p"],
-  ["a","s","d","f","g","h","j","k","l"],
-  ["SHIFT","z","x","c","v","b","n","m","BKSP"],
-  ["ESC","-","'",".",",","SPACE","ENTER"]
-];
-function buildVkb() {
-  var top = document.createElement("div"); top.className = "top";
-  var t = document.createElement("span"); t.className = "small"; t.textContent = "Teclado na tela";
-  var fn = document.createElement("button"); fn.type = "button"; fn.className = "btn"; fn.style.minHeight = "34px"; fn.textContent = "F1-F10";
-  var close = document.createElement("button"); close.type = "button"; close.className = "btn"; close.style.minHeight = "34px"; close.textContent = "Fechar";
-  var right = document.createElement("span"); right.style.display = "flex"; right.style.gap = "6px"; right.append(fn, close);
-  top.append(t, right); vkb.append(top);
-  var frow = document.createElement("div"); frow.className = "kr"; frow.hidden = true;
-  for (var i = 1; i <= 10; i++) { frow.append(mkKey("F" + i, "F" + i, "")); }
-  vkb.append(frow);
-  fn.onclick = function () { frow.hidden = !frow.hidden; setKb(); };
-  close.onclick = function () { showVkb(false); };
-  ROWS.forEach(function (row) {
-    var r = document.createElement("div"); r.className = "kr";
-    row.forEach(function (k) {
-      var lab = k, cls = "", def = null;
-      if (k === "SHIFT") { lab = "⇧"; cls = "w15"; }
-      else if (k === "BKSP") { lab = "⌫"; cls = "w15"; def = KEYS.Backspace; }
-      else if (k === "ESC") { lab = "Esc"; cls = "w15"; def = KEYS.Escape; }
-      else if (k === "SPACE") { lab = "espaco"; cls = "w4"; def = KEYS.Space; }
-      else if (k === "ENTER") { lab = "Enter"; cls = "w2 accent"; def = KEYS.Enter; }
-      r.append(mkKey(k, lab, cls, def));
-    });
-    vkb.append(r);
-  });
+//{var {CPU,API,MEMSZ}=require('./cpu.js')}
+const RET=0xffff0000|0;
+class Win{
+ constructor(files,host){this.files={};for(const k in files)this.files[k.toLowerCase()]=files[k];this.host=host;this.c=new CPU();
+  this.apis=[];this.apiIdx={};this.heap=0x1800000;this.free={};this.sizes=new Map();this.mods=[];this.q=[];this.classes={};this.wins={};
+  this.handles={};this.nh=0x100;this.keys=new Uint8Array(256);this.timers=[];this.log=[];this.missing={};this.t0=Date.now();this.tls=[];
+  this.fb=new Uint8ClampedArray(640*480*4);this.fbw=640;this.fbh=480;this.dirty=false;this.pal=[];this.ini=null;this.depth=0;this.quit=false;
+  this.c.api=i=>this.dispatch(i)}
+ str(a,n=4096){let s='';const m=this.c.m;for(let i=0;a&&i<n&&m[a+i];i++)s+=String.fromCharCode(m[a+i]);return s}
+ put(a,s,max=1e9){const n=Math.min(s.length,max-1);for(let i=0;i<n;i++)this.c.m[a+i]=s.charCodeAt(i);this.c.m[a+n]=0;return n}
+ cstr(s){const a=this.alloc(s.length+1);this.put(a,s);return a}
+ alloc(n){n=(Math.max(n,1)+15)&~15;let a=this.free[n]&&this.free[n].pop();if(!a){a=this.heap;this.heap+=n+16;if(this.heap>API-0x200000)throw new Error('sem memoria')}this.sizes.set(a,n);this.c.m.fill(0,a,a+n);return a}
+ dealloc(a){const n=this.sizes.get(a);if(n){this.sizes.delete(a);(this.free[n]||(this.free[n]=[])).push(a)}}
+ h(o){const id=this.nh+=4;this.handles[id]=o;return id}
+ thunk(name){if(!(name in this.apiIdx)){this.apiIdx[name]=this.apis.length;this.apis.push(name)}return (API+this.apiIdx[name]*4)|0}
+ loadPE(data,base){const c=this.c,v=new DataView(data.buffer,data.byteOffset,data.byteLength);const u16=o=>v.getUint16(o,true),u32=o=>v.getUint32(o,true);
+  const pe=u32(0x3c),ns=u16(pe+6),opt=pe+24,pref=u32(opt+28);base=base||pref;
+  c.m.set(data.subarray(0,u32(opt+60)),base);
+  for(let i=0,s=opt+u16(pe+20);i<ns;i++,s+=40){const va=u32(s+12),rs=u32(s+16),ro=u32(s+20);c.m.set(data.subarray(ro,ro+Math.min(rs,u32(s+8)||rs)),base+va)}
+  const dir=i=>[u32(opt+96+i*8),u32(opt+100+i*8)];
+  const [ro,rsz]=dir(5);if(base!=pref&&ro){for(let p=base+ro;p<base+ro+rsz;){const page=c.r32(p),len=c.r32(p+4);if(!len)break;for(let j=p+8;j<p+len;j+=2){const e=c.r16(j);if(e>>12==3){const a=base+page+(e&4095);c.w32(a,c.r32(a)+(base-pref))}}p+=len}}
+  const [io]=dir(1);if(io)for(let d=base+io;c.r32(d+12);d+=20){const dll=this.str(base+c.r32(d+12)).toUpperCase().replace('.DLL','');let look=base+(c.r32(d)||c.r32(d+16)),iat=base+c.r32(d+16);
+    for(;c.r32(look);look+=4,iat+=4){const e=c.r32(look);const nm=e<0?'#'+(e&0xffff):this.str(base+e+2);c.w32(iat,this.thunk(nm))}}
+  const m={base,entry:base+u32(opt+16),rsrc:dir(2)[0]};this.mods.push(m);return m}
+ // recursos
+ findRes(hmod,type,name){const c=this.c,mod=this.mods.find(m=>m.base==hmod)||this.mods[0];if(!mod.rsrc)return 0;const root=mod.base+mod.rsrc;
+  const key=x=>(x>>>0)<0x10000?x:(this.str(x)[0]=='#'?+this.str(x).slice(1):this.str(x).toUpperCase());
+  const find=(dir,k)=>{const n=c.r16(dir+12)+c.r16(dir+14);for(let i=0;i<n;i++){const e=dir+16+i*8,id=c.r32(e),off=c.r32(e+4);let match=k===null;
+     if(!match){if(id<0){const p=root+(id&0x7fffffff);let s='';for(let j=0;j<c.r16(p);j++)s+=String.fromCharCode(c.r16(p+2+j*2));match=s.toUpperCase()===k}else match=id===k}
+     if(match)return root+(off&0x7fffffff)}return 0};
+  let d=find(root,key(type));if(!d)return 0;d=find(d,key(name));if(!d)return 0;d=find(d,null);if(!d)return 0;
+  return this.h({res:1,addr:mod.base+c.r32(d),size:c.r32(d+4)})}
+ file(path){const n=path.replace(/\\/g,'/').split('/').pop().toLowerCase();return [n,this.files[n]]}
+ open(path,create){let [n,d]=this.file(path);if(create){d=this.files[n]=new Uint8Array(0);this.host.saved&&this.host.saved(n,d)}if(!d)return -1;return this.h({file:n,pos:0})}
+ fread(h,buf,len){const f=this.handles[h];if(!f)return -1;const d=this.files[f.file],n=Math.max(0,Math.min(len,d.length-f.pos));this.c.m.set(d.subarray(f.pos,f.pos+n),buf);f.pos+=n;return n}
+ fwrite(h,buf,len){const f=this.handles[h];if(!f)return -1;let d=this.files[f.file];if(f.pos+len>d.length){const x=new Uint8Array(f.pos+len);x.set(d);d=this.files[f.file]=x}d.set(this.c.m.subarray(buf,buf+len),f.pos);f.pos+=len;this.host.saved&&this.host.saved(f.file,d);return len}
+ seek(h,off,how){const f=this.handles[h];if(!f)return -1;f.pos=(how==0?0:how==1?f.pos:this.files[f.file].length)+off;return f.pos}
+ // chamada de volta para o codigo do jogo
+ call(addr,args){const c=this.c,save=c.eip;for(let i=args.length-1;i>=0;i--)c.push(args[i]);c.push(RET);c.eip=addr|0;this.depth++;
+  let n=0;while(c.eip!==RET){c.step();if(++n>5e8)throw new Error('laco sem fim em callback')}this.depth--;c.eip=save;return c.r[0]}
+ send(hwnd,msg,wp,lp){const w=this.wins[hwnd];return w&&w.proc?this.call(w.proc,[hwnd,msg,wp,lp]):0}
+ post(msg,wp=0,lp=0,hwnd){this.q.push([hwnd||this.main,msg,wp,lp])}
+ now(){return (this.host.now?this.host.now():Date.now()-this.t0)|0}
+ key(vk,down){this.keys[vk]=down?1:0;this.post(down?0x100:0x101,vk,down?1:0xc0000001|0)}
+ dispatch(i){const c=this.c,name=this.apis[i],f=APIS[name];const sp=c.r[4],ret=c.r32(sp);
+  if(!f){throw new Error('funcao ausente: '+name+' (chamada de '+(ret>>>0).toString(16)+')')}
+  const [n,fn]=f;const a=[];for(let k=0;k<Math.abs(n);k++)a.push(c.r32(sp+4+k*4));
+  c.r[4]=sp+4+(n>0?n*4:0);c.eip=ret;
+  const v=fn.call(this,...(n<0?[sp+4]:a));if(v!==undefined)c.r[0]=v|0}
+ readMenu(mod){const c=this.c,items=[];if(!mod.rsrc)return items;const root=mod.base+mod.rsrc;
+  const ents=d=>{const n=c.r16(d+12)+c.r16(d+14),o=[];for(let i=0;i<n;i++)o.push([c.r32(d+16+i*8),c.r32(d+20+i*8)]);return o};
+  for(const [t,off] of ents(root)){if(t!=4)continue;for(const [,o2] of ents(root+(off&0x7fffffff)))for(const [,o3] of ents(root+(o2&0x7fffffff))){
+   let p=mod.base+c.r32(root+(o3&0x7fffffff))+4;
+   const walk=(path)=>{for(;;){const f=c.r16(p);p+=2;let id=0;if(!(f&0x10)){id=c.r16(p);p+=2}let s='';while(c.r16(p)){s+=String.fromCharCode(c.r16(p));p+=2}p+=2;
+     if(f&0x10)walk(path.concat(s.replace(/&/g,'')));else if(id)items.push({id,text:s.split('\t')[0].replace(/&/g,''),menu:path.join('/')});if(f&0x80)return}};
+   try{walk([])}catch(e){}return items}}
+  return items}
+ start(){const ks=Object.keys(this.files),key=ks.find(k=>/^micro\d*\.exe$/.test(k))||ks.find(k=>k.endsWith('.exe'));if(!key)throw new Error('Nenhum .exe no ZIP');
+  this.name=key.replace(/\.exe$/,'');const m=this.loadPE(this.files[key]);this.menu=this.readMenu(m);const c=this.c;c.r[4]=API-0x1000;
+  c.fs=this.alloc(0x1000);c.w32(c.fs,-1);c.w32(c.fs+4,API-0x1000);c.w32(c.fs+8,API-0x100000);c.w32(c.fs+0x18,c.fs);
+  c.push(RET);c.eip=m.entry}
+ // executa ate o jogo ficar ocioso ou gastar o orcamento
+ run(budget){const c=this.c;this.idle=false;for(let n=0;n<budget&&!this.idle&&!this.quit;n++){if(c.eip===RET){this.quit=true;break}c.step();c.count++}}
 }
-function mkKey(k, lab, cls, def) {
-  var b = document.createElement("button"); b.type = "button"; b.className = "btn " + (cls || ""); b.textContent = lab;
-  b.dataset.vk = k;
-  b.addEventListener("pointerdown", function (e) { e.preventDefault(); });
-  b.addEventListener("click", function () {
-    if (k === "SHIFT") { shift = !shift; b.classList.toggle("on", shift); relabel(); return; }
-    if (def) { tap(def); return; }
-    if (/^F\d+$/.test(k)) { tap(KEYS[k]); return; }
-    var c = shift ? k.toUpperCase() : k; var d = charKey(c); if (d) tap(d);
-    if (shift) { shift = false; vkb.querySelector('[data-vk="SHIFT"]').classList.remove("on"); relabel(); }
-  });
-  return b;
-}
-function relabel() {
-  vkb.querySelectorAll("[data-vk]").forEach(function (b) {
-    var k = b.dataset.vk; if (k.length === 1 && /[a-z]/.test(k)) b.textContent = shift ? k.toUpperCase() : k;
-  });
-}
-function showVkb(on) {
-  vkb.hidden = !on; $("#bVkb").classList.toggle("on", on);
-  setKb();
-  if (on) { ime.blur(); }
-}
-function setKb(){ var h = vkb.hidden ? 0 : vkb.offsetHeight; document.documentElement.style.setProperty('--kb', h + 'px');  }
-window.addEventListener('resize', setKb);
-$("#bVkb").onclick = function () { showVkb(vkb.hidden); };
+const APIS={};
+function def(name,n,fn){APIS[name]=[n,fn]}
+//={Win,def,APIS};
 
-/* ===== teclado do Android (campo oculto) ===== */
-var ZW = "​";
-function resetIme() { ime.value = ZW; try { ime.setSelectionRange(1, 1); } catch (e) {} }
-ime.addEventListener("input", function () {
-  var v = ime.value;
-  if (v.length === 0) tap(KEYS.Backspace);
-  else { var s = v.split(ZW).join(""); for (var i = 0; i < s.length; i++) typeChar(s[i]); }
-  resetIme();
-});
-ime.addEventListener("keydown", function (e) {
-  if (e.key === "Enter") { e.preventDefault(); tap(KEYS.Enter); }
-  else if (e.key === "Escape") { e.preventDefault(); tap(KEYS.Escape); }
-  else if (e.key && e.key.indexOf("Arrow") === 0) { e.preventDefault(); tap(KEYS[e.key]); }
-});
-ime.addEventListener("focus", function () { $("#bAndroid").classList.add("on"); resetIme(); });
-ime.addEventListener("blur", function () { $("#bAndroid").classList.remove("on"); });
-$("#bAndroid").addEventListener("pointerdown", function (e) { e.preventDefault(); });
-$("#bAndroid").onclick = function () {
-  if (document.activeElement === ime) { ime.blur(); return; }
-  showVkb(false); resetIme();
-  ime.style.pointerEvents = "auto"; ime.focus({ preventScroll: true });
-  try { ime.click(); } catch (e) {}
-  ime.style.pointerEvents = "none";
-};
+//{var {def,APIS}=require('./win.js')}
+{
+const ret=v=>function(){return v};
+const stub=(list,v=0)=>{for(const [nm,n] of list)def(nm,n,ret(v))};
+// KERNEL32
+def('GetVersion',0,ret(0xC0000004|0));
+def('GetCommandLineA',0,function(){return this.cmd||(this.cmd=this.cstr('C:\\MICRO\\'+this.name+'.exe'))});
+def('GetStartupInfoA',1,function(p){this.c.m.fill(0,p,p+68);this.c.w32(p,68)});
+def('GetModuleHandleA',1,function(p){if(!p)return this.mods[0].base;const n=this.str(p).toLowerCase();return n.startsWith(this.name)?this.mods[0].base:0x7000000});
+def('GetModuleFileNameA',3,function(h,b,n){return this.put(b,'C:\\MICRO\\'+this.name+'.exe',n)});
+def('GetCurrentDirectoryA',2,function(n,b){return this.put(b,'C:\\MICRO',n)});
+def('GetWindowsDirectoryA',2,function(b,n){return this.put(b,'C:\\WINDOWS',n)});
+def('GetEnvironmentStrings',0,function(){return this.env||(this.env=this.alloc(4))});
+def('GetEnvironmentStringsW',0,ret(0));
+stub([['FreeEnvironmentStringsA',1],['FreeEnvironmentStringsW',1],['HeapDestroy',1],['TlsFree',1],['CloseHandle0',1]],1);
+def('HeapCreate',3,ret(0x1234));
+def('HeapAlloc',3,function(h,f,n){return this.alloc(n)});
+def('HeapFree',3,function(h,f,p){this.dealloc(p);return 1});
+def('VirtualAlloc',4,function(a,n){if(a)return a;const p=this.alloc(n+0x10000);return (p+0xffff)&~0xffff});
+def('VirtualFree',3,ret(1));
+def('GlobalAlloc',2,function(f,n){return this.alloc(n)});
+def('GlobalFree',1,function(p){this.dealloc(p);return 0});
+def('GlobalLock',1,function(p){return p});def('GlobalUnlock',1,ret(1));
+def('TlsAlloc',0,function(){this.tls.push(0);return this.tls.length-1});
+def('TlsSetValue',2,function(i,v){this.tls[i]=v;return 1});def('TlsGetValue',1,function(i){return this.tls[i]|0});
+def('SetLastError',1,ret(0));def('GetLastError',0,ret(0));def('GetCurrentThreadId',0,ret(1));def('GetCurrentProcess',0,ret(-1));
+stub([['InitializeCriticalSection',1],['DeleteCriticalSection',1],['EnterCriticalSection',1],['LeaveCriticalSection',1],['UnhandledExceptionFilter',1],['RtlUnwind',4],['GetStringTypeW',4]]);
+def('InterlockedIncrement',1,function(p){const v=this.c.r32(p)+1;this.c.w32(p,v);return v});
+def('InterlockedDecrement',1,function(p){const v=this.c.r32(p)-1;this.c.w32(p,v);return v});
+def('SetHandleCount',1,function(n){return n});def('GetStdHandle',1,ret(0));def('GetFileType',1,ret(2));def('SetStdHandle',2,ret(1));def('FlushFileBuffers',1,ret(1));
+def('GetACP',0,ret(1252));def('GetOEMCP',0,ret(850));
+def('GetCPInfo',2,function(cp,p){this.c.m.fill(0,p,p+18);this.c.w32(p,1);this.c.m[p+4]=63;return 1});
+def('MultiByteToWideChar',6,function(cp,f,s,n,d,dn){if(n<0)n=this.str(s).length+1;if(!dn)return n;for(let i=0;i<Math.min(n,dn);i++)this.c.w16(d+i*2,this.c.m[s+i]);return Math.min(n,dn)});
+def('WideCharToMultiByte',8,function(cp,f,s,n,d,dn){if(n<0){n=0;while(this.c.r16(s+n*2))n++;n++}if(!dn)return n;for(let i=0;i<Math.min(n,dn);i++)this.c.m[d+i]=this.c.r16(s+i*2);return Math.min(n,dn)});
+stub([['LCMapStringA',6],['LCMapStringW',6],['GetStringTypeA',5],['GetLocaleInfoA',4],['GetLocaleInfoW',4]]);
+def('ExitProcess',1,function(){this.quit=true;this.idle=true;this.c.eip=0xffff0000|0});
+def('TerminateProcess',2,function(){this.quit=true;this.idle=true;this.c.eip=0xffff0000|0});
+def('GetTickCount',0,function(){return this.now()});def('timeGetTime',0,function(){this.polls=(this.polls||0)+1;if(this.polls>50&&!this.depth){this.idle=true;this.polls=0}return this.now()});
+def('Sleep',1,function(){if(!this.depth)this.idle=true});
+def('lstrcpyA',2,function(d,s){this.put(d,this.str(s));return d});
+def('LoadLibraryA',1,function(p){const [n,d]=this.file(this.str(p));this.log.push('LoadLibrary '+n);if(d&&n.endsWith('.dll')){this.dlls=this.dlls||{};if(!this.dlls[n]){const v=new DataView(d.buffer,d.byteOffset),pe=v.getUint32(0x3c,true),size=v.getUint32(pe+24+56,true),base=(this.heap+0xffff)&~0xffff;this.heap=base+size+0x10000;if(this.heap>0x3C00000)throw new Error('DLL grande demais');this.dlls[n]=this.loadPE(d,base)}return this.dlls[n].base}return 0});
+def('FreeLibrary',1,ret(1));def('GetProcAddress',2,ret(0));def('WinExec',2,ret(33));def('CreateProcessA',10,ret(0));
+def('FindResourceA',3,function(h,name,type){return this.findRes(h||this.mods[0].base,type,name)});
+def('LoadResource',2,function(h,r){return r});def('LockResource',1,function(r){const o=this.handles[r];return o?o.addr:0});
+def('SizeofResource',2,function(h,r){const o=this.handles[r];return o?o.size:0});
+def('_lopen',2,function(p){return this.open(this.str(p))});def('_lcreat',2,function(p){return this.open(this.str(p),true)});
+def('CreateFileA',7,function(p,acc,sh,sa,disp){return this.open(this.str(p),disp==2||disp==1)});
+def('_lclose',1,ret(0));def('CloseHandle',1,ret(1));
+def('_lread',3,function(h,b,n){return this.fread(h,b,n)});def('_lwrite',3,function(h,b,n){return this.fwrite(h,b,n)});
+def('_llseek',3,function(h,o,w){return this.seek(h,o,w)});def('SetFilePointer',4,function(h,o,hi,w){return this.seek(h,o,w)});
+def('GetFileSize',2,function(h){const f=this.handles[h];return f?this.files[f.file].length:-1});
+def('ReadFile',5,function(h,b,n,pn){const r=this.fread(h,b,n);if(pn)this.c.w32(pn,Math.max(r,0));return r<0?0:1});
+def('WriteFile',5,function(h,b,n,pn){const r=this.fwrite(h,b,n);if(pn)this.c.w32(pn,Math.max(r,0));return r<0?0:1});
+const ini=w=>{if(!w.ini){w.ini={};let s='';for(const line of new TextDecoder('latin1').decode(w.files[w.name+'.ini']||new Uint8Array()).split(/\r?\n/)){const m=line.match(/^\[(.*)\]/);if(m)s=m[1].toLowerCase();else if(line.includes('=')){const [k,v]=line.split('=');w.ini[s+'.'+k.toLowerCase()]=v}}}return w.ini};
+def('GetPrivateProfileIntA',4,function(s,k,d){const v=ini(this)[(this.str(s)+'.'+this.str(k)).toLowerCase()];return v===undefined?d:parseInt(v)});
+def('WritePrivateProfileStringA',4,function(s,k,v){ini(this)[(this.str(s)+'.'+this.str(k)).toLowerCase()]=this.str(v);return 1});
+// ADVAPI32
+def('RegCreateKeyA',3,function(h,k,p){this.c.w32(p,0x99);return 0});stub([['RegSetValueExA',6],['RegFlushKey',1],['RegCloseKey',1]]);
+def('RegQueryValueA',4,ret(2));
+// USER32
+def('LoadCursorA',2,ret(1));def('LoadIconA',2,ret(2));def('LoadAcceleratorsA',2,ret(3));def('FindWindowA',2,ret(0));
+def('RegisterClassA',1,function(p){const n=this.str(this.c.r32(p+36));this.classes[n.toLowerCase()]=this.c.r32(p+4);return 0xc001});
+def('CreateWindowExA',12,function(ex,cls,title,style,x,y,w,h){const name=this.str(cls),proc=this.classes[name.toLowerCase()];this.log.push('CreateWindow '+name+' '+w+'x'+h);
+ const hwnd=this.h({});this.wins[hwnd]={proc,w,h,title:this.str(title)};if(!this.main)this.main=hwnd;
+ const cs=this.alloc(48);[0,this.mods[0].base,0,0,h,w,y,x,style,title,cls,ex].forEach((v,i)=>this.c.w32(cs+i*4,v));
+ this.send(hwnd,0x81,0,cs);this.send(hwnd,1,0,cs);return hwnd});
+def('ShowWindow',2,function(h){const w=this.wins[h];if(w&&!w.shown){w.shown=true;this.post(0x1c,1,0,h);this.post(6,1,0,h);this.post(7,0,0,h);this.post(0x30f,0,0,h);this.post(0xf,0,0,h)}return 0});
+def('DestroyWindow',1,function(h){this.send(h,2,0,0);delete this.wins[h];return 1});
+def('DefWindowProcA',4,function(h,m){if(m==0x10){this.send(h,2,0,0)}return m==0x81?1:0});
+const msg=(w,p,m)=>{[m[0],m[1],m[2],m[3],w.now(),0,0].forEach((v,i)=>w.c.w32(p+i*4,v))};
+def('PeekMessageA',5,function(p,h,a,b,rm){this.pumped=true;if(!this.q.length){if(!this.depth)this.idle=true;return 0}msg(this,p,this.q[0]);if(rm&1)this.q.shift();return 1});
+def('GetMessageA',4,function(p){if(!this.q.length){this.c.eip=this.c.r32(this.c.r[4]-20);this.c.r[4]-=20;this.idle=true;return}const m=this.q.shift();msg(this,p,m);return m[1]!=0x12?1:0});
+def('TranslateMessage',1,ret(0));def('TranslateAcceleratorA',3,ret(0));
+def('DispatchMessageA',1,function(p){const c=this.c;return this.send(c.r32(p),c.r32(p+4),c.r32(p+8),c.r32(p+12))});
+def('SendMessageA',4,function(h,m,w,l){return this.send(h,m,w,l)});
+def('PostMessageA',4,function(h,m,w,l){this.post(m,w,l,h);return 1});
+def('PostQuitMessage',1,function(){this.post(0x12)});
+def('GetAsyncKeyState',1,function(k){return this.keys[k&255]?0x8001:0});
+def('GetSystemMetrics',1,function(i){return i==0?640:i==1?480:i==15?19:i==4?19:1});
+def('GetDC',1,ret(0xdc));def('ReleaseDC',2,ret(1));
+def('BeginPaint',2,function(h,p){this.c.m.fill(0,p,p+64);this.c.w32(p,0xdc);this.c.w32(p+16,640);this.c.w32(p+20,480);return 0xdc});
+def('EndPaint',2,ret(1));def('InvalidateRect',3,function(h){this.post(0xf,0,0,h);return 1});
+def('GetDesktopWindow',0,ret(0x10));def('SetFocus',1,ret(0));def('GetFocus',0,function(){return this.main});def('SetActiveWindow',1,ret(0));def('IsIconic',1,ret(0));
+def('GetWindowPlacement',2,function(h,p){this.c.m.fill(0,p,p+44);return 1});
+stub([['DrawMenuBar',1],['CheckMenuItem',3],['CheckDlgButton',3],['EnableWindow',2],['EnableMenuItem',3],['RemoveMenu',3],['SetWindowTextA',2],['SetDlgItemTextA',3],['SetScrollInfo',4],['GetScrollInfo',3],['IsDlgButtonChecked',2]],1);
+def('GetMenu',1,ret(0x20));def('GetSubMenu',2,ret(0x21));def('GetDlgItem',2,ret(0x22));def('GetDlgItemTextA',4,function(h,i,b){this.put(b,'');return 0});
+def('LoadStringA',4,function(h,id,b,n){this.put(b,'');return 0});
+def('DrawTextA',5,ret(16));
+def('MessageBoxA',4,function(h,t,c){this.log.push('MessageBox: '+this.str(t));this.host.alert&&this.host.alert(this.str(t));return 1});
+def('wsprintfA',-1,function(sp){const c=this.c,out=c.r32(sp),f=this.str(c.r32(sp+4));let a=sp+8;
+ const s=f.replace(/%(-?)(0?)(\d*)l?([dsuxXc%i])/g,(m,l,z,wd,t)=>{if(t=='%')return '%';const v=c.r32(a);a+=4;let r=t=='s'?this.str(v):t=='c'?String.fromCharCode(v&255):t=='u'?String(v>>>0):t=='x'?(v>>>0).toString(16):t=='X'?(v>>>0).toString(16).toUpperCase():String(v);return l?r.padEnd(+wd):r.padStart(+wd,z?'0':' ')});
+ return this.put(out,s)});
+def('DialogBoxParamA',5,function(h,name){this.log.push('Dialogo '+((name>>>0)<0x10000?name:this.str(name))+' (fechado automaticamente)');return 1});
+def('EndDialog',2,ret(1));
+// WINMM
+def('waveOutGetNumDevs',0,ret(1));def('midiOutGetNumDevs',0,ret(1));
+def('sndPlaySoundA',2,function(p,f){if(p&&(f&4))this.host.sound&&this.host.sound(p);return 1});
+def('mciSendStringA',4,function(p,r,n){this.log.push('MCI '+this.str(p));if(r&&n)this.put(r,'',n);return 0});
+// GDI32
+const palEntry=(w,p,i)=>[w.c.m[p+i*4],w.c.m[p+i*4+1],w.c.m[p+i*4+2]];
+def('CreatePalette',1,function(p){const n=this.c.r16(p+2),e=[];for(let i=0;i<n;i++)e.push(palEntry(this,p+4,i));return this.h({pal:e})});
+def('SelectPalette',3,function(dc,h){const o=this.handles[h];if(o&&o.pal)this.pal=o.pal;return h});def('RealizePalette',1,ret(256));
+def('GetSystemPaletteEntries',4,function(dc,s,n,p){if(p)for(let i=0;i<n;i++){const k=s+i;this.c.w32(p+i*4,(k&7)*36|((k>>3&7)*36)<<8|((k>>6)*85)<<16)}return n});
+def('GetPaletteEntries',4,function(h,s,n,p){const o=this.handles[h];if(p&&o)for(let i=0;i<n;i++){const e=o.pal[s+i]||[0,0,0];this.c.w32(p+i*4,e[0]|e[1]<<8|e[2]<<16)}return n});
+def('GetSystemPaletteUse',1,ret(1));def('GetNearestPaletteIndex',2,function(h,col){const o=this.handles[h],e=o&&o.pal||this.pal;let best=0,bd=1e9;for(let i=0;i<e.length;i++){const r=e[i][0]-(col&255),g=e[i][1]-(col>>8&255),b=e[i][2]-(col>>16&255),d=r*r+g*g+b*b;if(d<bd){bd=d;best=i}}return best});
+def('GetDeviceCaps',2,function(dc,i){return {8:640,10:480,12:8,14:1,24:20,38:0x7f9f,104:256,106:20,108:18,88:96,90:96}[i]||0});
+def('DeleteObject',1,ret(1));def('GdiFlush',0,ret(1));def('SetMapMode',2,ret(1));
+def('GetTextMetricsA',2,function(dc,p){this.c.m.fill(0,p,p+56);this.c.w32(p,16);this.c.w32(p+20,8);return 1});
+stub([['CreateDCA',4],['DeleteDC',1],['StartDocA',2],['StartPage',1],['EndPage',1],['EndDoc',1],['PageSetupDlgA',1]]);
+def('SetDIBitsToDevice',12,function(dc,xd,yd,w,h,xs,ys,start,lines,bits,bi,usage){const c=this.c,m=c.m,hs=c.r32(bi),bw=c.r32(bi+4),bh=c.r32(bi+8),bpp=c.r16(bi+14);
+ if(bpp!=8){this.log.push('DIB '+bpp+'bpp');return 0}
+ const tab=bi+hs,stride=(bw+3)&~3,H=Math.abs(bh),fb=this.fb,pal=[];
+ for(let i=0;i<256;i++)pal.push(usage==1?(this.pal[c.r16(tab+i*2)]||[0,0,0]):[m[tab+i*4+2],m[tab+i*4+1],m[tab+i*4]]);
+ for(let y=0;y<h;y++){const dy=yd+y;if(dy<0||dy>=this.fbh)continue;
+  const line=(bh>0?ys+h-1-y:ys+y)-start;if(line<0||line>=lines)continue;
+  for(let x=0;x<w;x++){const dx=xd+x;if(dx<0||dx>=this.fbw||xs+x>=bw)continue;const p=pal[m[bits+line*stride+xs+x]],o=(dy*this.fbw+dx)*4;fb[o]=p[0];fb[o+1]=p[1];fb[o+2]=p[2];fb[o+3]=255}}
+ this.dirty=true;return lines});
+}
 
-/* ===== som e tela cheia ===== */
-$("#bSound").onclick = function () {
-  muted = !muted;
-  try { if (ci) { if (muted && ci.mute) ci.mute(); if (!muted && ci.unmute) ci.unmute(); } } catch (e) {}
-  this.innerHTML = muted ? "Som<br>desligado" : "Som<br>ligado";
-  this.classList.toggle("on", muted);
-};
-$("#bFull").onclick = function () {
-  var d = document, el = d.documentElement;
-  try {
-    if (d.fullscreenElement) d.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
-  } catch (e) {}
-};
+let w,last=0,idleSince=0;
+let t0=performance.now();
+const CPUK=['eip','cf','zf','sf','of','pf','df','id','fs','top','fsw','fcw'];
+const WINK=['apis','apiIdx','heap','free','sizes','mods','q','classes','wins','handles','nh','main','tls','pal','ini','log','dll','cmd','env','fb'];
+function snapshot(){const c=w.c,s={v:1,time:performance.now()-t0,cpu:{},win:{},r:c.r.slice(),st:c.st.slice(),pages:[]};
+ for(const k of CPUK)s.cpu[k]=c[k];for(const k of WINK)s.win[k]=w[k];
+ const u=new Uint32Array(c.buf),P=16384;for(let p=0;p<u.length;p+=P){let i=p;while(i<p+P&&!u[i])i++;if(i<p+P)s.pages.push([p*4,c.m.slice(p*4,(p+P)*4)])}return s}
+function restore(s){const c=w.c;c.m.fill(0);for(const [a,d] of s.pages)c.m.set(d,a);c.r.set(s.r);c.st.set(s.st);Object.assign(c,s.cpu);Object.assign(w,s.win);
+ w.keys.fill(0);w.q=w.q.filter(m=>m[1]!=0x100&&m[1]!=0x101);w.depth=0;w.quit=false;w.idle=false;w.dirty=true;last=0;t0=performance.now()-s.time}
+function frame(){if(w.dirty&&performance.now()-last>=16){last=performance.now();w.dirty=false;const f=w.fb.slice();postMessage({t:'frame',f},[f.buffer])}}
+let hold=new Set(),lastPost=0;
+function holdTick(){if(!hold.size||!['micro1','micro2'].includes(w.name))return;const c=w.c,tm=c.r32(0x42e0b0);
+ if(tm>0&&tm<600)c.w32(0x42e0b0,931);
+ if(hold.has(836)){const sh=c.r32(0x42f9e8);if(sh>0&&sh<600)c.w32(0x42f9e8,931)}
+ const now=performance.now();if(now-lastPost<1000)return;
+ for(const id of hold){if(id==836?c.r32(0x42f9e8)<=0:c.r32(0x42f9e4)<20){lastPost=now;w.post(0x111,id,0)}}}
+function loop(){try{w.polls=0;holdTick();w.run(300000);frame()}catch(e){postMessage({t:'error',m:e.message+' @'+(w.c.eip>>>0).toString(16)});return}
+ if(w.quit){postMessage({t:'error',m:'O jogo foi encerrado. Recarregue a página.'});return}setTimeout(loop,w.idle?4:0)}
+onmessage=e=>{const d=e.data;
+ if(d.t=='start'){w=new Win(d.files,{now:()=>{if(w&&w.depth)frame();return (performance.now()-t0)|0},alert:m=>postMessage({t:'msg',m}),
+   sound:p=>{if(String.fromCharCode(...w.c.m.subarray(p,p+4))!='RIFF')return;const n=w.c.r32(p+4)+8;const s=w.c.m.slice(p,p+n);postMessage({t:'sound',s:s.buffer},[s.buffer])}});
+   try{w.start();postMessage({t:'menu',name:w.name,items:w.menu,hold:['micro1','micro2'].includes(w.name)});loop()}catch(err){postMessage({t:'error',m:err.message})}}
+ else if(!w)return;else if(d.t=='save'){try{postMessage({t:'saved',slot:d.slot,extra:d.extra,state:snapshot()})}catch(err){postMessage({t:'note',m:'Falha ao salvar: '+err.message})}}
+ else if(d.t=='load'){restore(d.state);frame()}else if(d.t=='key')w.key(d.k,d.down);else if(d.t=='hold'){hold=new Set(d.ids);lastPost=performance.now()}else if(d.t=='cmd')w.post(0x111,d.id,0)};
 
-/* ===== zip do jogo: guardado no IndexedDB ===== */
-var NEEDED = ["CARMEN.EXE", "CARMEN.DAT", "GRAFLIB.DAT", "DETECTIV.DAT", "HALLFAME.DAT"];
-function idb() {
-  return new Promise(function (res, rej) {
-    var r = indexedDB.open("carmen_ptbr", 1);
-    r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
-    r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
-  });
-}
-async function idbGet(k) {
-  try { var db = await idb(); return await new Promise(function (res, rej) { var q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; }); }
-  catch (e) { return null; }
-}
-async function idbSet(k, v) {
-  var db = await idb();
-  return new Promise(function (res, rej) { var tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = res; tx.onerror = function () { rej(tx.error); }; });
-}
-
-/* leitor de zip (metodos 0 e 8) */
-async function inflateRaw(u8) {
-  if (typeof DecompressionStream === "undefined") throw new Error("Este navegador nao descompacta zip. Atualize o Chrome.");
-  var ds = new DecompressionStream("deflate-raw");
-  var w = ds.writable.getWriter(); w.write(u8); w.close();
-  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
-}
-async function readZip(buf) {
-  var dv = new DataView(buf), u8 = new Uint8Array(buf), n = u8.length, e = -1;
-  for (var i = n - 22; i >= Math.max(0, n - 70000); i--) { if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; } }
-  if (e < 0) throw new Error("Isso nao parece um arquivo zip.");
-  var cnt = dv.getUint16(e + 10, true), p = dv.getUint32(e + 16, true), out = {}, dec = new TextDecoder();
-  for (var k = 0; k < cnt; k++) {
-    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("Zip danificado.");
-    var meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true),
-        xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true),
-        name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
-    p += 46 + nl + xl + cl;
-    if (name.slice(-1) === "/") continue;
-    var base = name.split("/").pop().toUpperCase();
-    if (NEEDED.indexOf(base) < 0) continue;
-    if (out[base] && out[base].path.length <= name.length) continue;   /* prefere o caminho mais curto */
-    var lnl = dv.getUint16(lo + 26, true), lxl = dv.getUint16(lo + 28, true), ds = lo + 30 + lnl + lxl;
-    var raw = u8.subarray(ds, ds + csz), data;
-    if (meth === 0) data = raw.slice(); else if (meth === 8) data = await inflateRaw(raw); else throw new Error("Zip com compressao nao suportada em " + name);
-    out[base] = { path: name, data: data };
-  }
-  return out;
-}
-function describe(files) {
-  var miss = NEEDED.filter(function (n) { return !files[n]; });
-  return miss.length ? "Faltam no zip: " + miss.join(", ") : "";
-}
-function eq(u8, off, arr) { for (var i = 0; i < arr.length; i++) if (u8[off + i] !== arr[i]) return false; return true; }
-/* tempo do caso: mexe so em bytes conhecidos do CARMEN.EXE traduzido (sem acentos) */
-function patchExe(exe, mode) {
-  var okSize = exe.length === 78656 && exe[0] === 0x4d && exe[1] === 0x5a;
-  var a = [0xfe, 0x0e, 0x77, 0x1d], nop = [0x90, 0x90, 0x90, 0x90];
-  if (!okSize || !(eq(exe, 0x2064, a) || eq(exe, 0x2064, nop)) || !(eq(exe, 0x2077, [1, 0]) || eq(exe, 0x2077, [0, 0]))) return false;
-  var sleepOff = mode === "nosleep", infinite = mode === "infinite";
-  exe.set(infinite ? nop : a, 0x2064);
-  exe.set(sleepOff ? [0, 0] : [1, 0], 0x2077);
-  return true;
-}
-
-async function refreshZipInfo() {
-  var z = await idbGet("gamezip"), el = $("#zipinfo");
-  if (!z) { el.textContent = "Nenhum zip carregado ainda."; el.style.color = ""; $("#go").disabled = true; return; }
-  el.textContent = "Zip guardado: " + z.name + " (" + Math.round(z.buf.byteLength / 1024) + " KB)"; el.style.color = "#8fd18f";
-  $("#pick").textContent = "Trocar o zip do jogo"; $("#go").disabled = false;
-}
-$("#pick").onclick = function () { $("#zipfile").click(); };
-$("#zipfile").onchange = async function () {
-  var f = this.files && this.files[0]; this.value = ""; if (!f) return;
-  var err = $("#err"); err.textContent = "";
-  try {
-    var buf = await f.arrayBuffer(), files = await readZip(buf), m = describe(files);
-    if (m) { err.textContent = m; return; }
-    await idbSet("gamezip", { name: f.name, buf: buf });
-    await refreshZipInfo();
-  } catch (e) { err.textContent = "Erro ao ler o zip: " + (e && e.message || e); }
-};
-
-/* ===== emulador ===== */
-function loadScript(src) {
-  return new Promise(function (res, rej) {
-    var s = document.createElement("script"); s.src = src; s.onload = res;
-    s.onerror = function () { rej(new Error("nao carregou " + src)); };
-    document.head.appendChild(s);
-  });
-}
-function withTimeout(p, ms, msg) {
-  return new Promise(function (res, rej) {
-    var t = setTimeout(function () { rej(new Error(msg)); }, ms);
-    p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
-  });
-}
-async function checkEmu() {
-  var bad = [], names = ["js-dos.js", "wdosbox.js", "wdosbox.wasm.js"];
-  for (var i = 0; i < names.length; i++) {
-    try {
-      var r = await fetch("emu/" + names[i] + "?c=" + Date.now(), { cache: "no-store" });
-      var len = (await r.clone().arrayBuffer()).byteLength;
-      var head = (await r.text()).slice(0, 15).toLowerCase();
-      if (!r.ok || len < 5000 || head.indexOf("<") === 0) bad.push("emu/" + names[i] + " (HTTP " + r.status + ", " + len + " bytes)");
-    } catch (e) { bad.push("emu/" + names[i] + " (sem acesso: " + (e && e.message || e) + ")"); }
-  }
-  return bad.length ? "[" + APP_VERSION + "] O emulador nao esta no site. Faltam ou estao errados: " + bad.join("; ") + ". Suba a pasta emu/ inteira junto com o index.html e abra de novo." : "";
-}
-async function bootEmulator() {
-  var errs = [];
-  for (var i = 0; i < CDN.length; i++) {
-    var base = CDN[i];
-    try {
-      status("Baixando o emulador (" + (i + 1) + "/" + CDN.length + ")...");
-      await withTimeout(loadScript(base + "js-dos.js"), 20000, "demorou para baixar js-dos.js");
-      if (!window.Dos) throw new Error("js-dos.js nao definiu Dos");
-      status("Iniciando o emulador...");
-      var fail, failed = new Promise(function (_, rej) { fail = rej; });
-      var dos = window.Dos(canvas, { wdosboxUrl: base + "wdosbox.js", onerror: function (m) { var s = String(m); status("Emulador: " + s); fail(new Error(s)); } });
-      var ready = new Promise(function (res) { dos.ready(function (fs, main) { res({ fs: fs, main: main }); }); });
-      var r = await withTimeout(Promise.race([ready, failed]), 40000, "o emulador nao ficou pronto");
-      return r;
-    } catch (e) { errs.push(base + " -> " + (e && e.message || e)); }
-  }
-  throw new Error("Nao consegui iniciar o emulador.\n" + errs.join("\n"));
-}
-function saveNow() {
-  try {
-    if (!ci || typeof ci.persist !== "function") return;
-    var p = ci.persist(true);
-    if (p && p.then) p.then(function (u8) { if (u8 && u8.length) store(SAVE_KEY, bytesToB64(u8)); }).catch(function () {});
-  } catch (e) {}
-}
-function back(msg) {
-  $("#play").hidden = true; $("#start").hidden = false; $("#go").disabled = false; $("#err").textContent = msg;
-}
-async function start() {
-  var mode = (document.querySelector('input[name="mode"]:checked') || {}).value || "nosleep";
-  var autoKb = $("#kbAuto").checked;
-  $("#err").textContent = ""; $("#go").disabled = true;
-  var z = await idbGet("gamezip"), files;
-  if (!z) { $("#go").disabled = false; $("#err").textContent = "Escolha primeiro o zip do jogo."; return; }
-  try { files = await readZip(z.buf); } catch (e) { $("#go").disabled = false; $("#err").textContent = "Erro ao ler o zip: " + e.message; return; }
-  var m = describe(files); if (m) { $("#go").disabled = false; $("#err").textContent = m; return; }
-  var patched = patchExe(files["CARMEN.EXE"].data, mode);
-  $("#start").hidden = true; $("#play").hidden = false;
-  try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function () {}); } catch (e) {}
-  var diag = await checkEmu();
-  if (diag) { back(diag); return; }
-  var emu;
-  try { emu = await bootEmulator(); } catch (e) { back(e.message); return; }
-  try {
-    status("Copiando os arquivos do jogo...");
-    NEEDED.forEach(function (n) { if (n !== "CARMEN.EXE") emu.fs.createFile(n, files[n].data); });
-    var saved = load(SAVE_KEY);
-    if (saved) { try { await withTimeout(emu.fs.extract(blobUrl(saved)), 15000, "salvamento"); } catch (e) {} }
-    emu.fs.createFile("CARMEN.EXE", files["CARMEN.EXE"].data);
-    status("Iniciando o jogo...");
-    ci = await withTimeout(emu.main(["-c", "CARMEN.EXE" + ($("#video").value ? " " + $("#video").value : "")]), 30000, "o jogo nao iniciou");
-    status(patched || mode === "original" ? "" : "Aviso: este CARMEN.EXE nao e o traduzido; o modo de tempo nao foi aplicado.");
-    if (autoKb) showVkb(true);
-    setInterval(saveNow, 15000);
-  } catch (e) { status("Erro: " + (e && e.message || e)); }
-}
-$("#go").onclick = start;
-document.addEventListener("visibilitychange", function () { if (document.hidden) saveNow(); });
-window.addEventListener("pagehide", saveNow);
-try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
-window.addEventListener("unhandledrejection", function (e) { status("Erro: " + (e.reason && e.reason.message || e.reason)); });
-$("#ver").textContent = "Versao do app: " + APP_VERSION; refreshZipInfo(); buildVkb(); resetIme();
-document.addEventListener("contextmenu", function (e) { if (e.target.closest("#play,#vkb")) e.preventDefault(); });
 </script>
-</body>
-</html>
+<script>
+const $=s=>document.querySelector(s);let wk,ac;const ctx=$('#cv').getContext('2d');
+async function unzip(buf){const d=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&d.getUint32(e,true)!=0x06054b50)e--;if(e<0)throw new Error('Arquivo ZIP inválido');
+ const out={};let p=d.getUint32(e+16,true);for(let i=d.getUint16(e+10,true);i>0;i--){const method=d.getUint16(p+10,true),size=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),lo=d.getUint32(p+42,true);
+  const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl)).split('/').pop().toLowerCase();p+=46+nl+d.getUint16(p+30,true)+d.getUint16(p+32,true);if(!name)continue;
+  const start=lo+30+d.getUint16(lo+26,true)+d.getUint16(lo+28,true);let data=u.slice(start,start+size);
+  if(method==8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(method)throw new Error('Compactação não suportada');out[name]=data}
+ if(!Object.keys(out).some(k=>k.endsWith('.exe')))throw new Error('Nenhum .exe de MicroMan no ZIP');return out}
+function db(mode,fn){return new Promise((ok,no)=>{try{const r=indexedDB.open('microman',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onerror=()=>no(r.error);r.onsuccess=()=>{const q=fn(r.result.transaction('f',mode).objectStore('f'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}}catch(e){no(e)}})}
+let gameName='micro1';const sk=n=>(gameName=='micro1'?'':gameName+'-')+'slot'+n;
+const PT={'power shots':'Tiro forte','super jump':'Super pulo','fan shots':'Tiro triplo','guided missiles':'Mísseis teleguiados','shields':'Escudo','energy':'Energia'};
+function menuInfo(d){gameName=d.name;let HOLDids=new Set();const hl=d.hold?['shields','super jump']:[];
+ const by=re=>(d.items.find(i=>re.test(i.text))||{}).id;
+ for(const [sel,re] of [['[data-role=new]',/^new$/i],['[data-role=pause]',/^pause$/i],['[data-role=sound]',/^sounds?$/i]]){const id=by(re);if(id)document.querySelector(sel).dataset.c=id}
+ const ch=d.items.filter(i=>/cheat/i.test(i.menu));if(!ch.length)return;
+ for(const b of cheatButtons())b.remove();const anchor=$('#close').previousElementSibling;
+ for(const i of ch){const b=document.createElement('button');b.dataset.c=i.id;b.textContent=PT[i.text.toLowerCase()]||i.text;if(hl.includes(i.text.toLowerCase()))HOLDids.add(i.id);bindCmd(b);anchor.before(b)}
+ HOLD=HOLDids}
+function start(files){gameName=(Object.keys(files).find(k=>/^micro\d*\.exe$/.test(k))||'micro1.exe').replace(/\.exe$/,'');$('#load').style.display='none';const url=URL.createObjectURL(new Blob([$('#engine').textContent],{type:'text/javascript'}));wk=new Worker(url);
+ wk.onmessage=e=>{const d=e.data;if(d.t=='frame'){const img=new ImageData(new Uint8ClampedArray(d.f.buffer),640,480);ctx.putImageData(img,-15,-15)}
+  else if(d.t=='sound')playWav(d.s);
+  else if(d.t=='menu')menuInfo(d);else if(d.t=='saved')store(d);else if(d.t=='note')toast(d.m);
+  else{$('#load').style.display='flex';$('#st').textContent=(d.t=='error'?'Erro: ':'')+d.m;if(d.t=='msg')setTimeout(()=>$('#load').style.display='none',3000)}};
+ wk.postMessage({t:'start',files})}
+let timer;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(timer);timer=setTimeout(()=>t.style.display='none',2000)}
+const cheatButtons=()=>[...document.querySelectorAll('#cheats [data-c]')];
+async function store(d){try{await db('readwrite',s=>s.put({when:Date.now(),cheats:d.extra,state:d.state},sk(d.slot)));toast('Salvo no espaço '+d.slot)}catch(e){toast('Falha ao salvar: '+(e&&e.message))}}
+async function showSaves(){if(!wk)return;const box=$('#slots');const rows=[];
+ for(let n=1;n<=5;n++){let v;try{v=await db('readonly',s=>s.get(sk(n)))}catch(e){}
+  const label=document.createElement('span');label.textContent=n+': '+(v?new Date(v.when).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'vazio');
+  const sv=document.createElement('button');sv.textContent='Salvar';sv.onclick=()=>{if(v&&!confirm('Substituir o espaço '+n+'?'))return;$('#saves').style.display='none';wk.postMessage({t:'save',slot:n,extra:cheatButtons().map(b=>b.classList.contains('on'))})};
+  const ld=document.createElement('button');ld.textContent='Carregar';ld.disabled=!v;ld.onclick=()=>{wk.postMessage({t:'load',state:v.state});cheatButtons().forEach((b,i)=>b.classList.toggle('on',!!v.cheats[i]));syncHold();$('#saves').style.display='none';toast('Carregado o espaço '+n)};
+  rows.push(label,sv,ld)}
+ box.replaceChildren(...rows);$('#saves').style.display='flex'}
+$('#tsnd').onclick=()=>{unlock();let m='';try{const o=ac.createOscillator(),g=ac.createGain();g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.35);m='Áudio: '+ac.state+' | sons do jogo tocados: '+plays+' | perdidos: '+drops+(lastErr?' | erro: '+lastErr:'')}catch(e){m='Sem áudio: '+e.message}toast(m)};
+$('#bs').onclick=showSaves;$('#sclose').onclick=()=>$('#saves').style.display='none';
+const key=(k,down)=>wk&&wk.postMessage({t:'key',k,down});
+let plays=0,drops=0,lastErr='';
+function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()}catch(e){lastErr=e.message}}
+for(const t of ['pointerdown','pointerup','touchend','click','keydown'])addEventListener(t,unlock,{capture:true,passive:true});
+function pcm(buf){const v=new DataView(buf);if(buf.byteLength<44||v.getUint32(0)!=0x52494646||v.getUint32(8)!=0x57415645)return null;let p=12,fmt=null,data=null;
+ while(p+8<=buf.byteLength){const id=v.getUint32(p),sz=v.getUint32(p+4,true);if(id==0x666d7420)fmt={tag:v.getUint16(p+8,true),ch:v.getUint16(p+10,true),rate:v.getUint32(p+12,true),bits:v.getUint16(p+22,true)};
+  else if(id==0x64617461){data=[p+8,Math.min(sz,buf.byteLength-p-8)];break}p+=8+sz+(sz&1)}
+ if(!fmt||!data||fmt.tag!=1&&fmt.tag!=0xfffe||(fmt.bits!=8&&fmt.bits!=16)||fmt.ch<1||fmt.ch>2)return null;
+ const bps=fmt.bits/8,n=Math.floor(data[1]/(bps*fmt.ch));if(!n)return null;const ab=ac.createBuffer(fmt.ch,n,fmt.rate);
+ for(let c=0;c<fmt.ch;c++){const o=ab.getChannelData(c);for(let i=0;i<n;i++){const q=data[0]+(i*fmt.ch+c)*bps;o[i]=fmt.bits==8?(v.getUint8(q)-128)/128:v.getInt16(q,true)/32768}}return ab}
+function playBuf(b){const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();plays++}
+function playWav(raw){if(!ac){drops++;return}if(ac.state!='running')ac.resume();let b=null;try{b=pcm(raw)}catch(e){lastErr=e.message}
+ if(b){try{playBuf(b)}catch(e){lastErr=e.message;drops++}}else ac.decodeAudioData(raw).then(playBuf).catch(e=>{lastErr=e&&e.message;drops++})}
+for(const b of document.querySelectorAll('[data-k]')){const k=+b.dataset.k;const up=()=>{if(b.classList.contains('on')){b.classList.remove('on');key(k,false)}};
+ b.onpointerdown=e=>{e.preventDefault();b.classList.add('on');key(k,true)};b.onpointerup=b.onpointercancel=b.onpointerleave=b.onlostpointercapture=up;b.oncontextmenu=e=>e.preventDefault()}
+let HOLD=new Set([836,837]);
+const syncHold=()=>wk&&wk.postMessage({t:'hold',ids:cheatButtons().filter(b=>b.classList.contains('on')&&HOLD.has(+b.dataset.c)).map(b=>+b.dataset.c)});
+function bindCmd(b){b.onclick=()=>{const id=+b.dataset.c,inCheats=!!b.closest('#cheats');
+ if(inCheats&&HOLD.has(id)&&b.classList.contains('on')){b.classList.remove('on')}
+ else{wk&&wk.postMessage({t:'cmd',id});if(inCheats)b.classList.toggle('on')}
+ if(inCheats)$('#cheats').style.display='none';
+ if(b.dataset.role=='new')for(const x of cheatButtons())x.classList.remove('on');
+ syncHold()}}
+for(const b of document.querySelectorAll('[data-c]'))bindCmd(b);
+$('#bc').onclick=()=>$('#cheats').style.display='flex';$('#close').onclick=$('#back').onclick=()=>$('#cheats').style.display='none';
+$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+$('#other').onclick=async()=>{try{await db('readwrite',s=>s.delete('game'))}catch(e){}location.reload()};
+const map={ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40,Space:32,ControlLeft:17};
+for(const t of ['keydown','keyup'])addEventListener(t,e=>{if(map[e.code]&&!e.repeat){e.preventDefault();unlock();key(map[e.code],t=='keydown')}});
+$('#zip').onchange=async e=>{try{$('#st').textContent='Carregando...';const f=await unzip(await e.target.files[0].arrayBuffer());try{await db('readwrite',s=>s.put(f,'game'))}catch(x){}start(f)}catch(x){$('#st').textContent='Erro: '+x.message}};
+db('readonly',s=>s.get('game')).then(f=>{if(f&&!wk)start(f)}).catch(()=>{});
+let ask=null,swError='';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+addEventListener('appinstalled',()=>{ask=null;$('#inst').style.display='none';toast('App instalado')});
+if(matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches&&!document.fullscreenElement)$('#inst').style.display='none';
+if('serviceWorker'in navigator&&location.protocol!='file:')navigator.serviceWorker.register('sw.js').catch(e=>swError=e.message);
+$('#inst').onclick=async()=>{if(ask){ask.prompt();ask=null;return}
+ const t=$('#dtext');$('#diag').style.display='flex';t.textContent='Verificando os arquivos...';const out=[];let bad=0;
+ for(const [f,type] of [['manifest.webmanifest','json'],['sw.js','javascript'],['icon-192.png','png'],['icon-512.png','png']]){let r,s;
+  try{r=await fetch(f,{cache:'no-store',credentials:'omit'});const ct=r.headers.get('content-type')||'';s=r.ok&&ct.includes(type)?'OK':'FALHOU ('+r.status+' '+ct+')'}catch(e){s='FALHOU (sem acesso)'}
+  if(s!='OK')bad++;out.push(f+': '+s)}
+ if(swError){bad++;out.push('Service worker: '+swError)}
+ t.textContent=out.join('\n')+'\n\n'+(bad?'Há arquivo faltando ou bloqueado no site. Publique os 5 arquivos juntos, na raiz do projeto, e mande um print desta tela se continuar.':'Os arquivos estão certos. Recarregue a página, espere alguns segundos e toque em "Instalar app" de novo, ou use o menu do Chrome. Se o app já estiver instalado, procure o ícone na lista de apps.')};
+</script></body></html>
